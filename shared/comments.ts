@@ -66,8 +66,27 @@ export function sameCommentAnchor(c: ElementComment, anchor: CommentAnchorInput)
   return c.frameId === undefined && c.pageId === anchor.pageId && c.x === anchor.x && c.y === anchor.y
 }
 
-/** Keep the clicked point while the element stays put. Missing elements hide
- * their pins; older comments and moved elements use the current top-left. */
+/** Where a thread's pin sits in its frame (design px). A comment whose element is gone
+ *  (`origin` null: looked for and not found; or an anchor already lost) is not hidden: its
+ *  pin moves to the frame, at the point it was left on, marked `lost` so the pin can say the
+ *  part it was about has changed. `origin` undefined: not looked for yet, no pin. */
+export function commentPinPlace(
+  comment: ElementComment,
+  origin: { x: number; y: number } | null | undefined,
+  frame: { width: number; height: number },
+): { x: number; y: number; lost?: true } | null {
+  if (isFrameComment(comment)) return { x: comment.x, y: comment.y }
+  if (isElementComment(comment) && origin) return elementCommentPosition(comment, origin)
+  if (isElementComment(comment) && origin === undefined) return null
+  const within = (at: number | undefined, side: number) => Math.min(Math.max(at ?? LOST_PIN_INSET, 0), side)
+  return { x: within(comment.x, frame.width), y: within(comment.y, frame.height), lost: true }
+}
+
+/* a pin with no point of its own sits just inside its frame's top-left corner */
+const LOST_PIN_INSET = 12
+
+/** Keep the clicked point while the element stays put. Older comments and moved elements
+ * use the current top-left. */
 export function elementCommentPosition(
   comment: ElementComment,
   origin: { x: number; y: number } | null | undefined,

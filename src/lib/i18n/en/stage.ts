@@ -118,6 +118,7 @@ export const stage = {
   commentOnElement: 'Leave a comment on this element…',
   commentOnFrame: 'Leave a comment on this frame…',
   commentHere: 'Leave a comment here…',
+  partChanged: 'This part changed',
   pinReplies: { one: ' ({count} reply)', other: ' ({count} replies)' },
   willPickUp: '{name} will pick this up',
   post: 'Post',

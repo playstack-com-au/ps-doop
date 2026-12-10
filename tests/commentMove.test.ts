@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Canvas, ElementComment, Frame } from '../shared/types'
 import { frameAtPoint, resolveCommentDrop } from '../src/lib/commentMove'
-import { sameCommentAnchor, elementCommentPosition } from '../shared/comments'
+import { sameCommentAnchor, elementCommentPosition, commentPinPlace } from '../shared/comments'
 
 /** Dropping a comment pin: which frame is under it, what it re-anchors to. */
 
@@ -191,5 +191,43 @@ describe('elementCommentPosition', () => {
       x: 100,
       y: 50,
     })
+  })
+})
+
+describe('commentPinPlace', () => {
+  const frame = { width: 400, height: 300 }
+  const onElement: ElementComment = {
+    id: 'c',
+    canvasId: 'canvas',
+    frameId: 'f',
+    elementId: 'aaaaaa',
+    snippet: '',
+    text: 'Here',
+    from: 'Ada',
+    at: 0,
+    x: 145,
+    y: 87,
+    elementOrigin: { x: 100, y: 50 },
+  }
+
+  it('follows the element while it is there, and waits until it has been looked for', () => {
+    expect(commentPinPlace(onElement, { x: 100, y: 50 }, frame)).toEqual({ x: 145, y: 87 })
+    expect(commentPinPlace(onElement, undefined, frame)).toBeNull()
+  })
+
+  it('moves to the frame, marked lost, when the element is gone', () => {
+    expect(commentPinPlace(onElement, null, frame)).toEqual({ x: 145, y: 87, lost: true })
+    /* a point outside a frame that shrank is brought back inside it */
+    expect(commentPinPlace({ ...onElement, x: 900, y: 87 }, null, frame)).toEqual({ x: 400, y: 87, lost: true })
+  })
+
+  it('pins a comment whose anchor was already lost just inside the corner', () => {
+    const { elementId: _, x: _x, y: _y, elementOrigin: _o, ...lostAnchor } = onElement
+    expect(commentPinPlace(lostAnchor, undefined, frame)).toEqual({ x: 12, y: 12, lost: true })
+  })
+
+  it('leaves a comment on the frame itself where it was put', () => {
+    const { elementId: _, elementOrigin: _o, ...onFrame } = onElement
+    expect(commentPinPlace(onFrame, undefined, frame)).toEqual({ x: 145, y: 87 })
   })
 })

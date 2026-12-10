@@ -117,6 +117,7 @@ export const stage: Catalog['stage'] = {
   commentOnElement: 'Deixe um comentário neste elemento…',
   commentOnFrame: 'Deixe um comentário neste frame…',
   commentHere: 'Deixe um comentário aqui…',
+  partChanged: 'Esta parte mudou',
   pinReplies: { one: ' ({count} resposta)', other: ' ({count} respostas)' },
   willPickUp: '{name} vai cuidar disso',
   post: 'Publicar',

@@ -52,6 +52,7 @@ export function CommentPin({
   top,
   onToggle,
   still = false,
+  lost = false,
   children,
 }: {
   /** root comment first, then its replies oldest → newest */
@@ -59,6 +60,8 @@ export function CommentPin({
   open: boolean
   left: number
   top: number
+  /** the element it was left on is gone: the pin sits on its frame and says so */
+  lost?: boolean
   onToggle: () => void
   /** a pin off the canvas (the prototype player): no drag to re-pin and no
    *  menu, both of which read the canvas's camera and layers */
@@ -218,6 +221,14 @@ export function CommentPin({
       title={`${root.from}: ${root.text}${thread.length > 1 ? t('stage.pinReplies', { count: thread.length - 1 }) : ''}`}
     >
       {agentItem?.failedAt ? '!' : working ? <SparkIcon size={14} /> : <CommentIcon size={14} />}
+      {lost && !showThread && (
+        <span
+          data-pin-lost
+          className="pointer-events-none absolute top-1/2 left-[calc(100%_+_6px)] -translate-y-1/2 rounded-tag bg-surface px-1.5 py-0.5 text-caption whitespace-nowrap text-ink-soft shadow-ring"
+        >
+          {t('stage.partChanged')}
+        </span>
+      )}
       {showThread &&
         (threadLayer
           ? createPortal(

@@ -70,7 +70,7 @@ import { posthog } from '../lib/posthog'
 import { isResidentLimit } from './TeamAllowance'
 import { CommentComposer, CommentPin, CommentThread } from './CommentPopovers'
 import { PixelGrid } from './PixelGrid'
-import { FRAME_COMMENT_SELECTOR, isElementComment, isFrameComment, elementCommentPosition } from '../../shared/comments'
+import { FRAME_COMMENT_SELECTOR, isElementComment, commentPinPlace } from '../../shared/comments'
 import { elementIdSelector } from '../../shared/elementId'
 import { cn } from '@/lib/utils'
 import { Tooltip } from './ui/tooltip'
@@ -2866,7 +2866,7 @@ export const FrameView = memo(function FrameView({
               return (
                 <div data-comment-ui className="pointer-events-none absolute inset-0">
                   {comments.map((c) => {
-                    const pos = isFrameComment(c) ? { x: c.x, y: c.y } : elementCommentPosition(c, pinPos[c.id])
+                    const pos = commentPinPlace(c, pinPos[c.id], frame)
                     const open = openThread === c.id
                     if (!pos || (!pinsShown && !open && draggedPin !== c.id)) return null
                     const replies = frameComments.filter((r) => r.parentId === c.id).reverse() // store is newest-first
@@ -2878,6 +2878,7 @@ export const FrameView = memo(function FrameView({
                         open={open}
                         left={pos.x}
                         top={pos.y}
+                        lost={pos.lost}
                         onToggle={() => {
                           setProbe(null)
                           setComposing(false)

@@ -247,3 +247,60 @@ describe('thread states', () => {
     expect((await staff.put(`/api/comments/${own.id}/state`, { state: 'working' })).status).toBe(409)
   })
 })
+
+describe('a client account invited at edit is capped at comment', () => {
+  let editCanvasId: string
+  let editPageId: string
+  let editorClient: Client
+
+  const editStatus = (body: Record<string, unknown>) =>
+    editorClient.put(`/api/canvases/${editCanvasId}/pages/${editPageId}/status`, body)
+
+  beforeAll(async () => {
+    const canvas = await json<{ id: string; pages: Page[] }>(
+      staff.post('/api/canvases', { name: 'Acme site, edit invite' }),
+    )
+    editCanvasId = canvas.id
+    editPageId = canvas.pages[0]!.id
+    await json(
+      staff.post(`/api/canvases/${editCanvasId}/frames`, {
+        name: 'Home',
+        html: doc('<h1>Edit invite</h1>'),
+        width: 800,
+        height: 600,
+        pageId: editPageId,
+      }),
+    )
+    await staff.post(`/api/canvases/${editCanvasId}/members`, {
+      email: 'edit@client.test',
+      role: 'edit',
+      name: 'Edie Client',
+    })
+    editorClient = new Client(server)
+    await editorClient.post('/api/auth/email-otp/send-verification-otp', { email: 'edit@client.test', type: 'sign-in' })
+    const code = (await mailTo(server, 'edit@client.test')).at(-1)?.subject.match(/\b\d{6}\b/)?.[0]
+    await json(editorClient.post('/api/auth/sign-in/email-otp', { email: 'edit@client.test', otp: code }))
+  }, 90_000)
+
+  it('cannot move the page forward, and answering publishes nothing', async () => {
+    for (const state of ['in_progress', 'not_started', 'ready_for_review']) {
+      expect((await editStatus({ state })).status).toBe(403)
+    }
+    expect((await json<{ frames: unknown[] }>(editorClient.get(`/api/canvases/${editCanvasId}`))).frames).toEqual([])
+  })
+
+  it('can still request changes and approve once the page is ready for review', async () => {
+    await json(staff.put(`/api/canvases/${editCanvasId}/pages/${editPageId}/status`, { state: 'ready_for_review' }))
+    await json(editStatus({ state: 'changes_requested', note: 'Make it brighter' }))
+    const changed = (await json<{ pages: Page[] }>(editorClient.get(`/api/canvases/${editCanvasId}`))).pages.find(
+      (p) => p.id === editPageId,
+    )?.status
+    expect(changed).toMatchObject({ state: 'changes_requested', by: 'Edie Client' })
+    await json(staff.put(`/api/canvases/${editCanvasId}/pages/${editPageId}/status`, { state: 'ready_for_review' }))
+    await json(editStatus({ state: 'approved' }))
+    const approved = (await json<{ pages: Page[] }>(editorClient.get(`/api/canvases/${editCanvasId}`))).pages.find(
+      (p) => p.id === editPageId,
+    )?.status
+    expect(approved).toMatchObject({ state: 'approved', by: 'Edie Client' })
+  })
+})

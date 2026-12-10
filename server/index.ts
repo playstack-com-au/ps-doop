@@ -3215,7 +3215,7 @@ app.put('/api/canvases/:id/pages/:pageId/status', async (req, res) => {
       canvas.id,
       req.params.pageId,
       { state, note: typeof note === 'string' ? note : undefined, confirm: confirm === true },
-      { name: req.user!.name, userId: req.user!.id, canEdit: !!role && roleAllows(role, 'edit') },
+      { name: req.user!.name, userId: req.user!.id, canEdit: !req.user!.client && !!role && roleAllows(role, 'edit') },
       userActor(req),
     )
     res.json(req.user!.client ? published.clientPages(pages, await published.published(req.params.id)) : pages)

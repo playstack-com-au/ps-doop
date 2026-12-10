@@ -50,7 +50,7 @@ async function person(userId: string): Promise<PersonAccess> {
       const granted = tried(() => folders.grantedRole(folder.id, userId), null)
       if (granted) grants.set(folder.id, granted)
     }
-  return { userId, workspaces: roles, folders: nodes, grants }
+  return { userId, client: false, workspaces: roles, folders: nodes, grants }
 }
 
 /* the canvas as the store holds it, undefined when it does not */

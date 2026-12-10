@@ -32,7 +32,7 @@ vi.mock('../server/accessReads.ts', () => {
     const grants = new Map<string, never>()
     for (const [folderId, byUser] of world.grants)
       if (folders.has(folderId) && byUser[userId]) grants.set(folderId, byUser[userId] as never)
-    return { userId, workspaces, folders, grants }
+    return { userId, client: false, workspaces, folders, grants }
   }
   const row = (c: Canvas): CanvasAccess => {
     const workspaceId = c.workspaceId && world.members[c.workspaceId] ? c.workspaceId : undefined

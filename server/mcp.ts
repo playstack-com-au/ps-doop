@@ -32,6 +32,7 @@ import { MCP_SCOPES, mcpGrant } from './mcpOAuth.ts'
 import * as workspaces from './workspaces.ts'
 import * as folders from './folders.ts'
 import { getUserName, isBanned } from './auth.ts'
+import { isClient } from './clients.ts'
 import { capture, captureThrottled } from './analytics.ts'
 import { captureFeature } from './featureEvents.ts'
 import { inspectFrame, renderFrame } from './screenshot.ts'
@@ -2624,6 +2625,15 @@ export async function handleMcpRequest(req: Request, res: Response) {
     res.status(403).json({
       jsonrpc: '2.0',
       error: { code: -32003, message: 'This account has been disabled on this server.' },
+      id: null,
+    })
+    return
+  }
+  /* a client account reviews in the browser and connects no agent, whatever token it holds */
+  if (session?.userId && (await isClient(session.userId))) {
+    res.status(403).json({
+      jsonrpc: '2.0',
+      error: { code: -32003, message: 'Client accounts cannot connect an agent to this server.' },
       id: null,
     })
     return

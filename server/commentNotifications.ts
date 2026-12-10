@@ -2,6 +2,7 @@ import * as actions from './actions.ts'
 import { store } from './store.ts'
 import { workspaceMemberIds } from './workspaces.ts'
 import { canAccessCanvas, durableHolders, readersOf } from './access.ts'
+import { env } from './env.ts'
 import { mailerConfigured, sendMail } from './mailer.ts'
 import { mailableForComments, type Mailable } from './notificationPrefs.ts'
 import { commentLink, settingsLink } from './links.ts'
@@ -69,7 +70,7 @@ export async function recipientsFor(canvas: Canvas, comment: ElementComment, act
 
 export function onCanvasEvent(canvasId: string, event: CanvasEvent): void {
   if (event.type !== 'comment.created' && event.type !== 'comment.replied') return
-  if (!mailerConfigured) return
+  if (!mailerConfigured || !env.NOTIFICATION_EMAILS) return
   const canvas = store.getCanvas(canvasId)
   if (!canvas) return
   const item: PendingComment = {

@@ -45,7 +45,7 @@ import { FIRST_CANVAS_PATH, SIGNUP_PARAM, parseSignupMethod } from '../shared/fi
 import { localAgentRouter, handleLocalAgentMcp, wake as wakeUserWork } from './localAgent.ts'
 import { handleGeminiCloudMcp } from './geminiCloudMcp.ts'
 import { analyticsConfig } from './analytics.ts'
-import { mailSentTo } from './mailer.ts'
+import { mailerConfigured, mailSentTo } from './mailer.ts'
 import { emailChangeAvailable } from './emailChange.ts'
 import { geminiCloudWorkerFor } from './geminiCloudRuns.ts'
 import http from 'node:http'
@@ -185,6 +185,10 @@ import { updateLibraryConsumers } from './libraryUpdates.ts'
 import { clientMessageSchema } from '../shared/roomSchemas.ts'
 import { exportScaleSuffix, fitExportScale, fullFrameRenderScale, parseExportScale } from '../shared/exportScale.ts'
 import { emailShare } from './canvasShares.ts'
+import * as canvasInvites from './canvasInvites.ts'
+import { clientGate } from './clientGate.ts'
+import { CLIENT_REFUSAL } from './clients.ts'
+import { BRAND } from '../shared/brand.ts'
 import * as userEvents from './userEvents.ts'
 import type {
   Actor,
@@ -1273,6 +1277,10 @@ app.all('/api/auth/{*splat}', async (req, res, next) => {
   const restricted = MCP_OAUTH_PATHS.test(req.path) || (req.method !== 'GET' && !VIEW_AS_ALLOWED.test(req.path))
   if (restricted) {
     const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) }).catch(() => null)
+    /* a client account connects no agent: no consent, no code, no token */
+    if (session?.user.client && MCP_OAUTH_PATHS.test(req.path)) {
+      return res.status(403).json({ error: CLIENT_REFUSAL, code: 'CLIENT_ACCOUNT' })
+    }
     if (session && (session.session as { impersonatedBy?: string | null }).impersonatedBy) {
       return res.status(403).json({ error: 'viewing as another user — read only' })
     }
@@ -1305,6 +1313,22 @@ app.all('/gemini-cloud/mcp/:id', (req, res, next) => {
 })
 app.all('/local-agent/mcp/:id', (req, res, next) => {
   handleLocalAgentMcp(req, res).catch(next)
+})
+
+/* An invite page's own read (src/pages/InvitePage.tsx): what the link names, for a browser that
+   may be signed out. It says who the canvas was shared with and nothing about the canvas
+   beyond its name, and the link signs nobody in: the page sends that address a code. */
+app.get('/api/invites/:token', async (req, res) => {
+  const invite = await canvasInvites.inviteByToken(req.params.token)
+  const canvas = invite && store.getCanvas(invite.canvasId)
+  if (!invite || !canvas) return res.status(404).json({ error: 'this invite is no longer here', code: 'INVITE_GONE' })
+  res.json({
+    email: invite.email,
+    canvasId: canvas.id,
+    canvasName: canvas.name,
+    invitedBy: (await getUserName(invite.invitedBy)) ?? BRAND.company,
+    expired: !invite.acceptedAt && canvasInvites.isExpired(invite),
+  })
 })
 
 /* Where a brand-new account lands: the canvas signup created for it
@@ -1404,6 +1428,9 @@ interface SessionUser {
   /** the profile photo's URL; shown only when avatarUrl() admits it */
   image?: string | null
   role?: string | null
+  emailVerified?: boolean
+  /** a client account (server/clients.ts): held to the routes server/clientGate.ts lists */
+  client?: boolean | null
 }
 declare global {
   namespace Express {
@@ -1438,6 +1465,9 @@ app.use('/api', async (req, res, next) => {
     next(err)
   }
 })
+
+/* a client account reaches only the routes listed for it */
+app.use('/api', clientGate)
 
 mountEditorSessionRoutes(app)
 mountCliSessionRoutes(app)
@@ -1603,6 +1633,8 @@ app.get('/api/me', async (req, res) => {
     email,
     image: avatarUrl(image),
     admin: isAdmin(req.user),
+    /* a client account: its pages list for a home, no canvases of its own, no settings */
+    client: req.user!.client === true,
     /* 'team' while a member of a live paid workspace — the account menu's plan line */
     plan: workspaces.planFor(id),
     /* whether this server sells plans at all: no Upgrade anywhere without it */
@@ -1953,6 +1985,17 @@ app.get('/api/canvases', async (req, res) => {
   const list = await listedCanvasesFor(req.user!.id)
   /* the people on each canvas (owner first, then invited members) resolve
      to names in one query — the home tiles wear them as an avatar stack */
+  /* a client is told what was shared with them and no more: not who else is on it, nor
+     which agents work there */
+  if (req.user!.client)
+    return res.json(
+      list.map(({ meta }) => ({
+        id: meta.id,
+        name: meta.name,
+        updatedAt: meta.updatedAt,
+        ...(meta.previewFrameId ? { previewFrameId: meta.previewFrameId } : {}),
+      })),
+    )
   const peopleIds = new Set(list.flatMap(({ people }) => people))
   const [rows, work] = await Promise.all([
     peopleIds.size
@@ -2293,15 +2336,87 @@ app.post('/api/canvases/:id/members', async (req, res) => {
     })
     .from(authSchema.user)
     .where(eq(authSchema.user.email, email))
-  if (!row) return res.status(404).json({ error: 'no doop account with that email — ask them to sign up first' })
-  if (row.id === c.ownerId) return res.status(400).json({ error: 'the owner already has access' })
-  const isNew = !c.memberIds?.includes(row.id)
+  if (row?.id === c.ownerId) return res.status(400).json({ error: 'the owner already has access' })
+  const name = typeof req.body?.name === 'string' ? req.body.name.slice(0, 120) : undefined
+  /* an address without an account is invited all the same: the invite waits for it
+     (server/canvasInvites.ts), and its link is what the inviter passes on */
+  const { invite, isNew, userId } = await canvasInvites.inviteToCanvas({
+    canvasId: c.id,
+    email,
+    role,
+    invitedBy: req.user!.id,
+    ...(name ? { name } : {}),
+  })
+  if (!row || !userId) return res.json({ invite: inviteView(invite) })
   if (isNew) {
-    await store.addMember(c.id, row.id, req.user!.id, role)
     void emailShare(req.user!, row.id, c)
     userEvents.notifyUsers([row.id], { type: 'canvases' })
-  } else await store.setMemberRole(c.id, row.id, role)
-  res.json({ userId: row.id, name: row.name, email: row.email, image: avatarUrl(row.image), owner: false, role })
+  }
+  res.json({
+    userId: row.id,
+    name: row.name,
+    email: row.email,
+    image: avatarUrl(row.image),
+    owner: false,
+    role,
+    invite: inviteView(invite),
+  })
+})
+
+/** An invite as its canvas's people list shows it. */
+function inviteView(invite: canvasInvites.CanvasInvite) {
+  return {
+    id: invite.id,
+    email: invite.email,
+    role: invite.role,
+    ...(invite.name ? { name: invite.name } : {}),
+    url: canvasInvites.inviteLink(invite),
+    expiresAt: invite.expiresAt,
+  }
+}
+
+/* The invites nobody has taken up yet, each with its link, for whoever may invite. */
+app.get('/api/canvases/:id/invites', async (req, res) => {
+  const c = await requireCanvas(req, res, req.params.id, 'edit')
+  if (!c) return
+  if (!(await canManageCanvas(req.user!.id, c)))
+    return res.status(403).json({ error: 'only the owner or a workspace admin can see invites' })
+  const invites = await canvasInvites.pendingInvites(c.id)
+  res.json(invites.map(inviteView))
+})
+
+app.delete('/api/canvases/:id/invites/:inviteId', async (req, res) => {
+  const c = await requireCanvas(req, res, req.params.id, 'edit')
+  if (!c) return
+  if (!(await canManageCanvas(req.user!.id, c)))
+    return res.status(403).json({ error: 'only the owner or a workspace admin can withdraw an invite' })
+  if (!(await canvasInvites.revokeInvite(c.id, req.params.inviteId)))
+    return res.status(404).json({ error: 'no such invite' })
+  res.json({ ok: true })
+})
+
+/* The invite page, signed in: the invite becomes a membership when the session's proven
+   address is the one invited. Anyone else is told whose it is, for the wrong-account screen. */
+app.post('/api/invites/:token/accept', async (req, res) => {
+  const invite = await canvasInvites.inviteByToken(req.params.token)
+  if (!invite || !store.getCanvas(invite.canvasId))
+    return res.status(404).json({ error: 'this invite is no longer here', code: 'INVITE_GONE' })
+  const user = req.user!
+  if (user.email.toLowerCase() !== invite.email)
+    return res.status(409).json({
+      error: 'this was shared with another address',
+      code: 'WRONG_ACCOUNT',
+      sharedWith: invite.email,
+      signedInAs: user.email,
+    })
+  if (invite.acceptedAt) return res.json({ canvasId: invite.canvasId })
+  if (canvasInvites.isExpired(invite))
+    return res.status(410).json({ error: 'this invite has expired', code: 'INVITE_EXPIRED' })
+  if (!user.emailVerified && (mailerConfigured || env.isProduction))
+    return res.status(403).json({ error: 'verify your email first', code: 'EMAIL_NOT_VERIFIED' })
+  await canvasInvites.acceptCanvasInvites(user.id, user.email)
+  userEvents.notifyUsers([user.id], { type: 'canvases' })
+  res.json({ canvasId: invite.canvasId })
 })
 
 /* What one invited person may do on the canvas: view, comment or edit. */

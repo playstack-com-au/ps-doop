@@ -106,16 +106,10 @@ function open() {
       location.reload()
       return
     }
-    if (ev.code === 4403) {
-      /* the owner locked this canvas — retrying would loop forever */
-      currentCanvasId = null
-      location.href = '/'
-      return
-    }
-    if (ev.code === 4404) {
-      /* no such canvas — a typo'd id, or one that was just deleted. Stop
-         retrying (there is nothing to reconnect to) and let CanvasPage show
-         a not-found screen instead of an unresponsive, empty canvas UI. */
+    if (ev.code === 4403 || ev.code === 4404) {
+      /* not shared with this account (retrying would loop forever), or no such canvas: a
+         typo'd id, or one that was just deleted. Stop retrying and let CanvasPage say there
+         is no access, the same for both, so a guessed link learns nothing. */
       currentCanvasId = null
       useStore.getState().setCanvasNotFound(true)
       return

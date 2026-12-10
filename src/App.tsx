@@ -5,6 +5,8 @@ import { Home } from './pages/Home'
 import { Community } from './pages/Community'
 import { Settings } from './pages/Settings'
 import { CanvasPage } from './pages/CanvasPage'
+import { InvitePage } from './pages/InvitePage'
+import { ClientHome } from './pages/ClientHome'
 import { PrototypePage } from './pages/PrototypePage'
 import { AuthPage } from './pages/AuthPage'
 import { DesktopHandoff } from './pages/DesktopHandoff'
@@ -89,6 +91,7 @@ export function App() {
   const canvasId = path.match(/^\/c\/([^/]+)/)?.[1]
   /* /c/<id>/proto: the prototype player, full page */
   const prototypeOf = path.match(/^\/c\/([^/]+)\/proto\/?$/)?.[1]
+  const inviteToken = path.match(/^\/invite\/([^/]+)\/?$/)?.[1]
   /* the support chat bubble stays off the editor, where it would cover the
      zoom bar; every other page keeps it */
   useEffect(() => setSupportWidgetVisible(!canvasId), [canvasId])
@@ -177,6 +180,16 @@ export function App() {
       </>
     )
 
+  /* an invite link (server/canvasInvites.ts): the page says who it was shared with and signs
+     them in with a code; signed in, it takes the invite up or says it is someone else's */
+  if (inviteToken)
+    return (
+      <>
+        <ShellDragBar />
+        <InvitePage token={inviteToken} signedInAs={session?.user.email} key={session?.user.id ?? 'signed-out'} />
+      </>
+    )
+
   /* signed out on a canvas link: the canvas itself, read-only, as long as
      the owner shared it by link (server: guestCanvasRole); a private one
      refuses the join and lands on the sign-in form below. Its prototype
@@ -215,6 +228,12 @@ export function App() {
      its not-found screen. Also blank while the effect above swaps the
      session back and reloads. */
   if (path.startsWith('/admin') && (!me || returningToAdmin)) return <div className="auth-page" />
+
+  /* a client account has its canvases to review and nothing else: every other path is its
+     list (the server refuses the rest anyway, server/clientGate.ts). Decided once /api/me
+     has answered, so staff never flash the client's home nor a client the dashboard. */
+  if (!canvasId && !me) return <AuthScreen />
+  if (me?.client && !canvasId) return <ClientHome email={session.user.email} />
 
   const screen = prototypeOf ? (
     <PrototypePage canvasId={prototypeOf} key={prototypeOf} />

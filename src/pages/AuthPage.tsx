@@ -19,6 +19,7 @@ import { ArrowRightIcon } from '../components/ui/icons'
 import { Input } from '../components/ui/input'
 import { Field } from '../components/ui/field'
 import { Callout } from '../components/ui/callout'
+import { CodeSignIn, sendSignInCode } from '../components/CodeSignIn'
 import { useT, type PlainMessageKey, type Translate } from '../lib/i18n'
 import { emailChangeAwaitsSignIn, landingMessage, readEmailChangeLanding } from '../lib/emailChange'
 import type { LoginPolicy } from '../../shared/instanceSettings'
@@ -94,7 +95,7 @@ interface ProviderStart extends ProviderRedirects {
 }
 
 /* The providers' marks at the 18px their sign-in guidelines draw them, from the registry. */
-function MicrosoftMark() {
+export function MicrosoftMark() {
   return <BrandMark brand="microsoft" size={18} className="shrink-0" />
 }
 
@@ -106,7 +107,7 @@ function AppleMark() {
   return <BrandMark brand="apple" size={18} className="shrink-0" />
 }
 
-function GoogleMark() {
+export function GoogleMark() {
   return <BrandMark brand="google" size={18} className="shrink-0" />
 }
 
@@ -195,7 +196,7 @@ const UNCONFIGURED: OidcClientConfig = {
 /* The client bundle is static and shared across self-hosted deploys — it
    can't know at build time whether the operator configured SSO, so it asks
    the server. See server/auth.ts loginProvidersConfig. */
-function useOidcConfig(): OidcClientConfig {
+export function useOidcConfig(): OidcClientConfig {
   const [config, setConfig] = useState<OidcClientConfig>(UNCONFIGURED)
   useEffect(() => {
     fetch('/api/oidc-config')
@@ -278,6 +279,19 @@ export function AuthPage({
      email, or signup with an existing one */
   const [suggestMode, setSuggestMode] = useState<'signin' | 'signup' | null>(null)
   const [busy, setBusy] = useState(false)
+  /* the address a sign-in code is on its way to: the card then takes the code */
+  const [codeEmail, setCodeEmail] = useState<string | null>(null)
+
+  async function emailCode() {
+    setNotice(null)
+    if (!email.trim()) return setError(t('client.emailCodeBody'))
+    setError(null)
+    setBusy(true)
+    const sent = await sendSignInCode(email.trim())
+    setBusy(false)
+    if (sent) setCodeEmail(email.trim())
+    else setError(t('client.codeFailed'))
+  }
 
   function switchMode(next: AuthMode) {
     setMode(next)
@@ -443,6 +457,24 @@ export function AuthPage({
       setBusy(false)
     }
   }
+
+  if (codeEmail)
+    return (
+      <Screen>
+        <AuthCard inSheet={inSheet} title={t('client.codeTitle')}>
+          {/* the session changes under App, which then leaves this page */}
+          <CodeSignIn email={codeEmail} onSignedIn={() => void resumeOAuthFlow()} />
+          <Button
+            variant="link"
+            size="sm"
+            className="self-center p-1.5 text-body font-normal text-ink-soft hover:text-ink"
+            onClick={() => setCodeEmail(null)}
+          >
+            {t('client.usePassword')}
+          </Button>
+        </AuthCard>
+      </Screen>
+    )
 
   if (autoRedirect && !error) {
     return (
@@ -657,6 +689,11 @@ export function AuthPage({
                   ? t('auth.sendResetLink')
                   : t('auth.setNewPassword')}
         </Button>
+        {mode === 'signin' && (
+          <Button size="lg" block className="border-line" onClick={() => void emailCode()} disabled={busy}>
+            {t('client.emailCodeInstead')}
+          </Button>
+        )}
         {(oidc.emailPasswordSignup || mode !== 'signin') && (
           <Button
             variant="link"

@@ -128,6 +128,9 @@ const schema = {
   AUTH_IP_HEADERS: list({ default: [] }),
   AUTH_TRUSTED_PROXIES: list({ default: [] }),
   SIGNUP_EMAIL_DOMAINS: list({ default: [] }),
+  /* only an invited address may make an account: a canvas or workspace invite, ADMIN_EMAILS,
+     or a SIGNUP_EMAIL_DOMAINS domain. Off outside production, so `bun run dev` stays open. */
+  SIGNUP_INVITE_ONLY: bool({ default: true, devDefault: false }),
   ADMIN_EMAILS: list({ default: [] }),
   REQUIRE_EMAIL_VERIFICATION: bool({ default: true }),
   OIDC_ISSUER: str({ default: undefined }),
@@ -154,6 +157,9 @@ const schema = {
   SMTP_PASS: str({ default: undefined }),
   SMTP_SECURE: bool({ default: false }),
   EMAIL_FROM: str({ default: 'doop <no-reply@localhost>' }),
+  /* the "shared with you" email and the comment digests. Off: clients hear from Playstack,
+     not from the canvas. Sign-in codes and account emails are always sent. */
+  NOTIFICATION_EMAILS: bool({ default: false, devDefault: true }),
   /** where the app's Feedback button sends a person's note; unset = no button */
   FEEDBACK_EMAIL: str({ default: undefined }),
 

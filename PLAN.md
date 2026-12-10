@@ -34,38 +34,45 @@ Rules for every phase:
 
 | Change                                       | Files                                                                          |
 | -------------------------------------------- | ------------------------------------------------------------------------------ |
-| Canvas invites to an email with no account   | new `canvas_invites` table (`server/db/schema.ts`), `server/canvasInvites.ts`, |
-| (upstreamable)                               | `POST /api/canvases/:id/members` and the members list in `server/index.ts`,    |
-|                                              | `src/components/ShareModal.tsx` (pending rows)                                 |
-| Honoured when the account is created with a  | `databaseHooks.user.create.after` and a `session.create.after` hook in         |
-| verified email, not at verification          | `server/auth.ts` calling `acceptCanvasInvites`                                 |
-| A canvas invite marks the person a client    | `server/clients.ts`; set in `acceptCanvasInvites` unless the account is        |
-|                                              | staff (an admin or a member of any workspace)                                  |
-| Only invited addresses can sign up           | `assertInvited` in `user.create.before` (`server/auth.ts`):                    |
-|                                              | `ADMIN_EMAILS`, a pending workspace invite or a pending canvas invite;         |
+| Canvas invites to an email with no account   | `canvas_invites` table (`server/db/schema.ts`, migration 0074),                |
+| (upstreamable)                               | `server/canvasInvites.ts`; `POST /api/canvases/:id/members`, `GET` and         |
+|                                              | `DELETE /api/canvases/:id/invites` in `server/index.ts`;                       |
+|                                              | `src/components/ShareModal.tsx` (pending rows with a copy-link action)         |
+| Honoured when the account is created with a  | `databaseHooks.user.create.after` and `afterEmailVerification` in              |
+| verified email, not at verification          | `server/auth.ts`, and `POST /api/invites/:token/accept`, all calling           |
+|                                              | `acceptCanvasInvites`                                                          |
+| A canvas invite marks the person a client    | `user.client` (`server/db/auth-schema.ts`), decided by `newAccountKind` in     |
+|                                              | `user.create.before`; `server/clients.ts` reads it for bearer paths            |
+| Only invited addresses can sign up           | `newAccountKind` in `server/auth.ts`: `ADMIN_EMAILS`, a                        |
+|                                              | `SIGNUP_EMAIL_DOMAINS` domain, a workspace invite or an open canvas invite;    |
 |                                              | env `SIGNUP_INVITE_ONLY` (`server/env.ts`, `.env.example`)                     |
-| No first canvas, demo agent or workspace for | `user.create.after`, `joinDefaultWorkspace` and `acceptInvites` callers        |
-| clients                                      | in `server/auth.ts`; `server/workspaces.ts` `addMember` refuses a client       |
-| No New canvas, Settings or Agents panel      | `/api/me` gains `client`; `src/lib/me.ts`, `src/App.tsx` (client routes),      |
-|                                              | `src/pages/CanvasPage.tsx`, `src/components/ActivityPanel.tsx`; the            |
-|                                              | server refuses the routes behind them in `server/clientGate.ts`                |
-| Invite page with a 30 day token              | token on `canvas_invites` (hash stored); `GET /api/invites/:token`,            |
+| No first canvas, demo agent or workspace for | `user.create.after` and `afterEmailVerification` in `server/auth.ts`;          |
+| clients                                      | `addMember` in `server/workspaces.ts` refuses a client                         |
+| No New canvas, Settings or Agents panel      | `/api/me` gains `client`; `src/lib/me.ts`, `src/App.tsx` (a client's only      |
+|                                              | pages are `src/pages/ClientHome.tsx` and a canvas), `src/pages/CanvasPage.tsx` |
+|                                              | and `SideRail.tsx`; the server refuses the routes behind them in               |
+|                                              | `server/clientGate.ts`                                                         |
+| Invite page with a 30 day token              | `inviteLink`, `inviteByToken` in `server/canvasInvites.ts` (an HMAC of the     |
+|                                              | row id, nothing secret stored); `GET /api/invites/:token`,                     |
 |                                              | `src/pages/InvitePage.tsx`, route `/invite/:token` in `src/App.tsx`            |
 | "Continue as <email>" sends a 6-digit code   | Better Auth `emailOTP` plugin in `server/auth.ts`, `emailOTPClient` in         |
-|                                              | `src/lib/auth.ts`; resend, and "Send a new code" after expiry or 3 tries       |
+|                                              | `src/lib/auth.ts`, `src/components/CodeSignIn.tsx`: resend, and "Send a new    |
+|                                              | code" after expiry or 3 tries; the same code path on `AuthPage.tsx`            |
 | Google and Microsoft stay                    | provider buttons on `InvitePage`, as `AuthPage` draws them                     |
 | Sessions last 90 days                        | `session.expiresIn` in `server/auth.ts`                                        |
-| Wrong-account and no-access screens          | `GET /api/canvases/:id/access` (who it was shared with, for this               |
-|                                              | session), `src/pages/CanvasAccess.tsx`, `src/lib/ws.ts` close code 4403        |
+| Wrong-account and no-access screens          | `src/components/AccessScreens.tsx`; `POST /api/invites/:token/accept` names    |
+|                                              | who it was shared with; `src/lib/ws.ts` close codes 4403 and 4404              |
 | Doop's share and comment digest emails off   | `server/canvasShares.ts`, `server/commentNotifications.ts` behind env          |
-|                                              | `COURTESY_EMAILS` (default off)                                                |
-| Code emails in Playstack's design, over SMTP | `server/mailer.ts` takes `html`; `server/emailLayout.ts`                       |
-| MCP sign-in refused for client accounts      | `handleMcpRequest` in `server/mcp.ts`, `server/agentApi.ts`,                   |
-|                                              | `server/editorConnect.ts`, `server/cliConnect.ts`, `/api/mcp-consent`          |
-| MCP invite tool (upstreamable)               | `invite_to_canvas` in `server/mcp.ts`, returning the invite page URL           |
+|                                              | `NOTIFICATION_EMAILS` (off in production)                                      |
+| Code emails in Playstack's design, over SMTP | `server/mailer.ts` takes `html`; `server/emailLayout.ts`, `shared/brand.ts`    |
+| MCP sign-in refused for client accounts      | the `/api/auth/*` mount in `server/index.ts` (authorize, consent, token),      |
+|                                              | `handleMcpRequest` in `server/mcp.ts`; agent keys, editor and CLI sign-ins     |
+|                                              | are behind the client gate                                                     |
 
-Tests: `canvasInvites.server.test.ts`, `clientAccounts.server.test.ts`, `inviteOtp.server.test.ts`,
-`clientMcpRefused.server.test.ts`, `invitePage.browser.test.ts`.
+The MCP invite tool is built in Phase 5 with the other tools, on `inviteToCanvas` from this phase.
+
+Tests: `clientAccounts.server.test.ts`, `clientGate.test.ts`, and the 0074 entries in
+`oauthProviderMigration.server.test.ts`.
 
 ## Phase 2: published versions
 

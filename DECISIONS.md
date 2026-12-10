@@ -1,0 +1,130 @@
+# Decisions: Playstack Canvas
+
+Playstack Canvas is Playstack's public, rebranded copy of Doop (AGPL v3). Clients sign in and comment on their
+designs; staff and Claude design over MCP. It will run at canvas.playstack.com.au.
+
+This file records what Doop does today (observed on a running copy, 2026-12-10) and the decisions made on top of
+it. [PLAN.md](PLAN.md) maps each change to the files it touches.
+
+## Phase 0: what Doop does today
+
+Observed in the cloud container: Node 26.13.1, Bun 1.4.5, `bun run dev` (embedded Postgres, app on 4300, API on
+4400). Two accounts were signed up (`owner@example.com`, `client@example.com`), the owner invited the client to
+their canvas with the `comment` role, and the client's session was driven with curl and Playwright.
+
+### What a comment-only user sees
+
+Screenshots: [desktop canvas](docs/playstack/phase-0/client-canvas-1440.png),
+[phone canvas](docs/playstack/phase-0/client-canvas-390.png),
+[phone comment composer](docs/playstack/phase-0/client-phone-comment-tap.png).
+
+- Home is the full dashboard: the prompt hero, New canvas, Import, the rail (workspaces, Community, Automations,
+  Integrations, Settings). The client has a canvas of their own ("client's first canvas", made at sign-up, with
+  the demo agent queued on it) next to the one shared with them.
+- The canvas page is the editor with editing switched off: top bar with a "Can comment" badge, the canvas id,
+  Export and Share; the Layers panel (pages and every layer, read-only); the tool rail with Select, Hand and the
+  Edit / Prototype / Comment switch; the Agents panel reduced to its Comments tab; a dismissable banner "You can
+  only view and comment on this canvas."; the zoom pill, Settings and Help.
+- They open on the Hand tool, not the Comment tool. Nothing tells them how to leave a comment.
+- Other people's cursors, selections, live frame drags and agent streams all show.
+
+### What a comment-only user receives
+
+The server decides only on the role (`view`, `comment`, `edit` in `shared/canvasRole.ts`). A comment role is
+sent everything an editor is sent; it is only refused writes.
+
+WebSocket room (`server/index.ts`), captured while the owner worked on the canvas:
+
+| Message                          | Sent to a commenter | Carries                                             |
+| -------------------------------- | ------------------- | --------------------------------------------------- |
+| `init`                           | yes                 | the whole canvas: pages, every frame's live HTML    |
+|                                  |                     | for the open page, tokens, components, guidelines,  |
+|                                  |                     | references, `memberIds`, tasks, feedback, comments, |
+|                                  |                     | decisions, proposals                                |
+| `page:frames`                    | yes                 | live HTML of any page they open                     |
+| `frame:created`, `frame:updated` | yes                 | every save, with HTML, as it happens                |
+| `frame:streaming`, `frame:drag`  | yes                 | an agent's stream and live drags                    |
+| `editing`, `cursor`, `viewport`  | yes                 | who is on which frame, pointers, cameras            |
+| `presence:join`, `status`        | yes                 | people and agents, with agent status lines          |
+| `task`, `feedback`, `activity`   | yes                 | the agent board and the activity feed               |
+| `comment`                        | yes                 | every comment and reply                             |
+
+The only audience filter today is for signed-out guests (`GUEST_HIDDEN`, `forGuest`): they lose the conversation,
+never the frames. A commenter may send `cursor` and `viewport` only (`roomMessageNeeds` in `server/access.ts`).
+
+REST, all answered 200 for the commenter:
+
+- `GET /api/canvases/:id`: the whole canvas with every frame's live HTML.
+- `GET /api/frames/:id/versions` and `/versions/:versionId`: the frame's history, including the full HTML of
+  every kept version.
+- `GET /api/frames/:id/screenshot.png`, `GET /api/canvases/:id/export.pdf`: renders of the live frames.
+- `GET /api/canvases/:id/activity`, `/agents`, `/members` (names and emails), `/people`, `/tokens`, `/components`,
+  `/styleguide.md`, `/fonts`, `/library`.
+- `GET /i/<frameId>.png` is not behind a session at all: anyone who knows a frame id gets a render of the live
+  frame.
+- `GET /api/v1/frames/:id/html` (agent keys): the live HTML.
+
+MCP: a commenter can mint an agent key or approve an OAuth client and then call every view-level tool on the
+canvas (`get_canvas`, `get_frame`, `get_frame_screenshot`, `export_frame`, `list_frame_versions`, `get_comments`,
+`inspect_frame`, the read-only component tools) plus `reply_to_comment` and `resolve_comment`.
+
+So today a commenter sees work in progress through every surface. Phase 2 closes each of these.
+
+### How the phone layout handles comments
+
+- A phone is `(max-width: 900px)` (`src/hooks/use-mobile.ts`). The side panels become bottom sheets.
+- The tool strip sits at the bottom centre with Select, Hand and the Comment mode control. To comment, tap Comment
+  mode and then tap a frame; a composer opens beside the tap.
+- At 390px the composer opens to the right of the tap and runs off the screen (see the screenshot): the field
+  and its send button are cut off.
+- A comment island at the top right opens the Comments list as a bottom sheet.
+- The canvas opens fitted to all frames, 19% in the test, so text in a frame is unreadable until the client
+  pinches in. There is no list of frames or pages.
+
+### How canvas pages work
+
+- A canvas has pages (`CanvasPageInfo { id, name, startFrameId?, background? }` in `shared/types.ts`), stored as
+  one jsonb list on the canvas row (`canvases.pages`). A canvas with no list has one implicit page,
+  `<canvasId>:page1`.
+- A frame belongs to a page through `frames.page_id`. Pages are a grouping of frames; they have no status, owner
+  or history of their own.
+- The page list is written whole (`PUT /api/canvases/:id/pages`, MCP `set_canvas_pages`), and the store keeps the
+  fields the list does not carry (`startFrameId`, `background`) across such a save (`store.setPages`). A new
+  per-page field follows that pattern.
+- The room sends `canvas:pages` with the whole list on any change. The browser reads a page's frame HTML when it
+  opens the page (`page:load`, `page:frames`).
+- Page links are `/c/<canvasId>?page=<pageId>`.
+
+### Other things the later phases build on
+
+- Inviting an email with no account to a canvas answers 404 today; nothing is kept. Workspace invites do keep a
+  pending row (`workspace_invites`) and honour it when the address is verified.
+- Every email is plain text through `sendMail` (`server/mailer.ts`); without SMTP it is printed to the server
+  log, and with `DOOP_TEST_HOOKS` it is readable at `GET /test/mail`.
+- Sessions use Better Auth's default length; there is no `session` block in `server/auth.ts`.
+- Frame history keeps the newest 50 versions per frame (`MAX_FRAME_VERSIONS` in `server/db/persist.ts`).
+- A canvas keeps its newest 100 comments in memory and reads at most 100 from the table (`COMMENTS_KEPT`); the
+  browser also cuts its list at 100.
+- A comment whose element is gone has no pin: `FrameView` renders nothing for it. The thread stays in the list.
+- Frame approval (`ready_for_dev`) needs edit access and is cleared to `needs_review` by any design change.
+- Webhook events carry `actor: { name, kind }`, never an account id or an agent key id.
+
+## Decisions
+
+Decisions are added here phase by phase, each with the reason. The same list is repeated under "Calls I made" in
+that phase's pull request.
+
+### Phase 0
+
+1. The Playstack docs live at the repository root (`DECISIONS.md`, `PLAN.md`, later `DEPLOY.md`), with
+   screenshots under `docs/playstack/`. Doop's own `.context/` docs stay Doop's, updated only where a Playstack
+   change makes them wrong.
+2. A client is an account, not a role. Doop's roles answer "what may this person do on this canvas"; Playstack
+   also needs "which version of the canvas is this person shown". A `client` flag on the account decides that
+   everywhere (room, REST, MCP), and the existing `comment` role keeps deciding what they may write.
+3. Client accounts are refused by default. One gate in front of `/api` lets a client account reach a short list
+   of routes and answers 403 for the rest, so a route added upstream later is closed to clients until someone
+   lists it.
+4. The new data (pending invites, published snapshots, drafts) is read from Postgres when asked, like Doop's
+   sync keys, with no copy in the server's memory. Page status and thread state ride on records Doop already
+   holds in memory (the page list, the comment).

@@ -4,6 +4,7 @@ import type { CanvasRole } from '../shared/canvasRole.ts'
 import { PAGE_STATES, MAX_STATUS_NOTE } from '../shared/pageStatus.ts'
 import type { Actor, Canvas } from '../shared/types.ts'
 import * as actions from './actions.ts'
+import { setNotInLinear } from './clientBoard.ts'
 import * as drafts from './drafts.ts'
 import * as published from './published.ts'
 
@@ -23,7 +24,7 @@ export interface ReviewToolContext {
 
 /**
  * MCP tools for the review loop with a client, each under the rule of its REST route:
- * `set_page_status`, `set_thread_state`, `save_draft` and `publish`. A client is only ever
+ * `set_page_status`, `set_thread_state`, `set_not_in_linear`, `save_draft` and `publish`. A client is only ever
  * sent what was published (server/published.ts), so an agent fixes the live frames, saves
  * the fix and its reply as a draft, and a person (or the agent, when asked) sends it.
  */
@@ -98,6 +99,23 @@ export function registerReviewTools(server: McpServer, ctx: ReviewToolContext): 
       const root = await actions.setThreadState(found.id, state)
       if (!root) return err('not a thread the client is shown, or it is closed')
       return text({ comment_id: root.id, state: root.state ?? 'received' })
+    },
+  )
+
+  server.registerTool(
+    'set_not_in_linear',
+    {
+      title: 'Flag a client canvas as not in Linear',
+      description:
+        'Set or clear the “Not in Linear” flag the team’s client board shows on this canvas: true while a client’s feedback on it has no Linear issue yet, false once it is filed.',
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      inputSchema: { canvas_id: z.string(), not_in_linear: z.boolean(), agent_name: agentName },
+    },
+    async ({ canvas_id, not_in_linear, agent_name }) => {
+      const canvas = await canvasFor(canvas_id, 'edit')
+      if (!canvas) return noCanvas(canvas_id)
+      await setNotInLinear(canvas.id, not_in_linear, whoFrom(agent_name).actor.name)
+      return text({ canvas_id: canvas.id, not_in_linear })
     },
   )
 

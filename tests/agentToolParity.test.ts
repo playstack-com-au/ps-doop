@@ -57,6 +57,7 @@ const BY_CONTEXT = [
   'invite_to_canvas',
   'set_page_status',
   'set_thread_state',
+  'set_not_in_linear',
   'save_draft',
   'publish',
 ]

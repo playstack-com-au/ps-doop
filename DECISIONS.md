@@ -268,3 +268,25 @@ that phase's pull request.
 15. Left for later: an exit motion for the comments panel, 44px touch targets for the header controls and
     pins, the editor's outline and size badge on a selected frame, and a comment list on the phone beyond
     pins and linked threads.
+
+### Phase 5
+
+1. The client board sits at the top of the team's Home, above the prompt, and shows nothing until a canvas
+   is shared with a client. Home itself stays Doop's, so merges with upstream stay small.
+2. A canvas is on the board once something of it was published or someone was invited to it.
+3. "Waiting on us" means a client thread has had no change sent for it, a page has changes requested, or a
+   draft waits to be sent. "Waiting on client" means a page or a sent change waits for their answer.
+4. "Oldest unanswered" is when the oldest waiting thread was last written in. A plain reply from the team
+   moves that time too; only a sent change takes the thread off our side.
+5. "Not in Linear" is one flag per canvas, in its own small table. Flows sets it with the MCP tool
+   `set_not_in_linear` or `PUT /api/canvases/:id/board-flag`. Canvas does not talk to Linear itself.
+6. To check shows each frame as the client has it beside the live frame, as pictures. Edit changes the
+   reply only; the frames are edited on the canvas.
+7. MCP `publish` takes a draft, a page or frames, so there is one tool for sending work to a client.
+8. The `invite_to_canvas` tool does not email the invite. It answers the URL, and whoever asked passes it on.
+9. Every new webhook event carries `actor.userId` and `actor.agentKey`, null when there is none. The agent
+   key is the hash Doop already uses to tell agents apart (account plus agent name), not the secret.
+10. `page.approved` and `page.changes_requested` are sent as well as `page.status_changed`, so a receiver
+    can subscribe to only the answers.
+11. An approved page that goes back to In progress because someone edited it sends `page.status_changed`
+    with the editor's name and no account id.

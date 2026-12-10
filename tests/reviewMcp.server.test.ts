@@ -175,3 +175,69 @@ describe('the review loop over MCP', () => {
     expect((await events('page.status_changed')).map((e) => e.page?.state)).toContain('approved')
   })
 })
+
+describe('the client board', () => {
+  interface Row {
+    canvasId: string
+    pages: { state: string }[]
+    openComments: number
+    waitingOn: string | null
+    oldestUnanswered: number | null
+    notInLinear: boolean
+    drafts: { id: string; reply: string; comment?: { text: string }; frames: { id: string; published: boolean }[] }[]
+  }
+  const boardRow = async () =>
+    (await json<Row[]>(staff.get('/api/client-board'))).find((row) => row.canvasId === canvasId)!
+
+  it('is the team’s: a client account reaches neither it nor the flag', async () => {
+    expect((await client.get('/api/client-board')).status).toBe(403)
+    expect((await client.put(`/api/canvases/${canvasId}/board-flag`, { notInLinear: true })).status).toBe(403)
+  })
+
+  it('lists the canvas with its pages, and whose move it is', async () => {
+    /* approved, its one thread answered with a change: the client's move */
+    expect(await boardRow()).toMatchObject({
+      pages: [{ state: 'approved' }],
+      openComments: 1,
+      waitingOn: 'client',
+      oldestUnanswered: null,
+      notInLinear: false,
+      drafts: [],
+    })
+    /* a new comment from the client: ours, since that comment */
+    const asked = await json<{ id: string; at: number }>(
+      client.post(`/api/frames/${home}/comments`, { text: 'And a bigger logo', x: 20, y: 20 }),
+    )
+    expect(await boardRow()).toMatchObject({ openComments: 2, waitingOn: 'us', oldestUnanswered: asked.at })
+    /* a fix saved for it waits in the queue, with the client's comment and a version to compare */
+    await json(staff.patch(`/api/frames/${home}`, { html: doc('<h1>Home v3, bigger logo</h1>') }))
+    const saved = await mcp<{ draft: { id: string } }>('save_draft', {
+      frame_ids: [home],
+      reply: 'Logo is bigger.',
+      comment_id: asked.id,
+    })
+    expect((await boardRow()).drafts).toEqual([
+      expect.objectContaining({
+        id: saved.data.draft.id,
+        reply: 'Logo is bigger.',
+        comment: expect.objectContaining({ text: 'And a bigger logo' }),
+        frames: [expect.objectContaining({ id: home, published: true })],
+      }),
+    ])
+    /* the picture of what the client has, for the team to set beside the live frame */
+    const before = await staff.get(`/i/${home}.png?published`)
+    expect(before.status).toBe(200)
+    expect(before.headers.get('content-type')).toContain('image/png')
+  })
+
+  it('carries the “Not in Linear” flag an agent or a route sets', async () => {
+    expect((await mcp('set_not_in_linear', { not_in_linear: true })).data).toEqual({
+      canvas_id: canvasId,
+      not_in_linear: true,
+    })
+    expect((await boardRow()).notInLinear).toBe(true)
+    await json(staff.put(`/api/canvases/${canvasId}/board-flag`, { notInLinear: false }))
+    expect((await boardRow()).notInLinear).toBe(false)
+    expect((await staff.put(`/api/canvases/${canvasId}/board-flag`, { notInLinear: 'no' })).status).toBe(400)
+  })
+})

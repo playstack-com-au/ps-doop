@@ -1,3 +1,4 @@
+import { ClientBoard } from '../components/ClientBoard'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ClientCanvas, CanvasMeta, WorkspaceSummary } from '../../shared/types'
 import { folderRoleAllows, type FolderSummary } from '../../shared/folders'
@@ -458,6 +459,7 @@ export function Home() {
         </DashHeader>
 
         <DashContent className="px-0 pt-0 md:px-0 md:pt-0">
+          <ClientBoard />
           <HomeHero
             firstName={first}
             busy={starting}

@@ -36,6 +36,16 @@ const SAID: Partial<Record<PageState, 'client.saidApproved' | 'client.saidChange
 
 const pageStateLabel = (state: PageState, t: Translate) => t(LABEL[state])
 
+/** A page state as a tag, with nothing more: for a list that knows only the state. */
+export function PageStateTag({ state }: { state: PageState }) {
+  const t = useT()
+  return (
+    <Badge tone={TONE[state]} data-page-status={state}>
+      {pageStateLabel(state, t)}
+    </Badge>
+  )
+}
+
 /** Where a page stands, as the tag beside its name. Hover or focus says who put it there and
  *  when, with the client's note when changes were asked for. */
 export function PageStatusBadge({

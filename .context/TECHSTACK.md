@@ -2100,6 +2100,22 @@ data-doop-webfonts>` for the roster families the frame names and does not load i
   is gone sits on its frame (`commentPinPlace`) and reads "This part changed". Tests:
   `pageStatus.server.test.ts`, `commentsPaging.server.test.ts`, the `commentPinPlace` cases in
   `commentMove.test.ts`.
+- Client board and the review loop for agents (`server/clientBoard.ts`, `shared/clientBoard.ts`,
+  `src/components/ClientBoard.tsx`, `server/mcpInvites.ts`, `server/mcpReview.ts`): `GET /api/client-board`
+  answers the team one row per canvas shared with a client (something published, or an invite) that the
+  person may edit: its pages and states, open client threads, whose move it is (`waitingOn`: ours while a
+  thread has no change sent, a page has changes requested or a draft waits; the client's while a page or a
+  change waits for their answer), when the oldest waiting thread was last written in, the open drafts, and
+  `notInLinear` (`board_flags`, migration 0077, read from Postgres when asked; `PUT
+/api/canvases/:id/board-flag`). Rows waiting on the team come first, oldest first. Home shows it above the
+  prompt: "To check" (each open draft with the client's comment, every frame as the client has it,
+  `/i/<id>.png?published`, beside the live one, the reply, and Send and publish, Edit, Reject) and "Clients".
+  MCP: `invite_to_canvas` (answers `invite_url`), `set_page_status`, `set_thread_state`, `set_not_in_linear`,
+  `save_draft` and `publish` (a draft, a page or frames), each under its REST route's rule. Webhook events
+  `page.status_changed`, `page.approved`, `page.changes_requested`, `drafts.published` and `invite.accepted`
+  carry `actor` with `userId` and `agentKey` (`Cause` in `server/events.ts`), so a receiver skips what it
+  caused; `GET /test/events` lists them under `DOOP_TEST_HOOKS`. Tests: `reviewMcp.server.test.ts`, the
+  payload cases in `webhooks.test.ts`.
 - Client screens (`src/pages/ClientHome.tsx`, `src/pages/ClientReview.tsx`): `App` sends a client account
   (`/api/me` `client`) to these and never to `CanvasPage`. Home is the pages shared with them, grouped by canvas,
   each with its status (`GET /api/canvases` answers a client `pages` with `status` and a `previewFrameId`).

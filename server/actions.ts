@@ -3211,7 +3211,7 @@ function openClientThreads(canvas: Canvas, pageId: string): number {
  * Rejects with PageStatusError.
  */
 /** Who an event is put down to: the account acting, and the agent it acted through. */
-export const causeOf = (who: { name: string; userId?: string }, actor?: Actor): Cause => ({
+const causeOf = (who: { name: string; userId?: string }, actor?: Actor): Cause => ({
   name: who.name,
   ...(who.userId ? { userId: who.userId } : {}),
   ...(actor?.agentKey ? { agentKey: actor.agentKey } : {}),

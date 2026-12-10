@@ -36,6 +36,7 @@ async function client(): Promise<S3Client> {
     s3 = new S3Client({
       region: env.REGION,
       endpoint: env.ENDPOINT,
+      forcePathStyle: env.S3_FORCE_PATH_STYLE,
       credentials:
         env.ACCESS_KEY_ID && env.SECRET_ACCESS_KEY
           ? { accessKeyId: env.ACCESS_KEY_ID, secretAccessKey: env.SECRET_ACCESS_KEY }

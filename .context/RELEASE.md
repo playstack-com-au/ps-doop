@@ -47,6 +47,11 @@ the message and post nothing. To preview a post, or to announce a release by han
 
 ## Self-hosted server (Docker)
 
+Playstack Canvas's own deployment (Coolify, Postgres, a Cloudflare R2 bucket, Resend SMTP, Google and
+Microsoft sign-in) is written up with every variable in [DEPLOY.md](../DEPLOY.md). Uploads go to the bucket
+named by `BUCKET`; `S3_FORCE_PATH_STYLE=true` puts the bucket in the path for MinIO and other self-hosted S3
+servers (R2 and S3 take the default; `tests/storagePathStyle.test.ts`).
+
 No container release pipeline for the server app. Self-hosting is
 `docker compose up` (`docker-compose.yml` + `Dockerfile`) - builds the app image locally, runs it
 on port 4400 alongside a `postgres:16-alpine` container, and applies DB migrations at boot

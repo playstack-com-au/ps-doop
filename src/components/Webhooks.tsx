@@ -31,6 +31,11 @@ const EVENT_LABELS: Record<WebhookEventType, PlainMessageKey> = {
   'frame.created': 'webhooks.eventFrameCreated',
   'task.completed': 'webhooks.eventTaskCompleted',
   'task.failed': 'webhooks.eventTaskFailed',
+  'page.status_changed': 'webhooks.eventPageStatus',
+  'page.approved': 'webhooks.eventPageApproved',
+  'page.changes_requested': 'webhooks.eventPageChanges',
+  'drafts.published': 'webhooks.eventDraftsPublished',
+  'invite.accepted': 'webhooks.eventInviteAccepted',
 }
 
 /** The one-line health of a hook, phrased for a person. */

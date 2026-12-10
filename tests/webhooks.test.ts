@@ -240,7 +240,7 @@ describe('delivery', () => {
     expect(payload.type).toBe('comment.created')
     expect(payload.id).toBe(headers['x-doop-delivery'])
     expect(payload.canvas).toEqual({ id: 'c1', name: 'Landing', url: 'http://localhost:4300/c/c1' })
-    expect(payload.actor).toEqual({ name: 'Alice', kind: 'user' })
+    expect(payload.actor).toEqual({ name: 'Alice', kind: 'user', userId: 'alice' })
     expect(payload.comment.url).toBe('http://localhost:4300/c/c1?frame=f1&comment=cm1')
     expect(payload.frame).not.toHaveProperty('html')
   })
@@ -434,28 +434,84 @@ describe('payloads', () => {
       startedAt: 1,
       queuedBy: 'Alice',
     }
-    expect(webhooks.payloadFor({ type: 'task.completed', task })).toMatchObject({
+    expect(webhooks.payloadFor({ type: 'task.completed', task }, 'c1')).toMatchObject({
       actor: { name: 'Doop', kind: 'agent' },
       task: { id: 't1', title: 'Make the hero pop', queuedBy: 'Alice', frameIds: [] },
     })
-    expect(webhooks.payloadFor({ type: 'task.failed', task, reason: 'rate limited' })).toMatchObject({
+    expect(webhooks.payloadFor({ type: 'task.failed', task, reason: 'rate limited' }, 'c1')).toMatchObject({
       reason: 'rate limited',
     })
     expect(
-      webhooks.payloadFor({ type: 'comment.resolved', comment: COMMENT, frame: undefined, by: 'Bob' }),
+      webhooks.payloadFor({ type: 'comment.resolved', comment: COMMENT, frame: undefined, by: 'Bob' }, 'c1'),
     ).toMatchObject({
       actor: { name: 'Bob' },
       frame: null,
     })
     const reply = { ...COMMENT, id: 'r1', parentId: 'cm1' }
     expect(
-      webhooks.payloadFor({ type: 'comment.replied', comment: reply, frame: FRAME, actorKind: 'agent' }),
+      webhooks.payloadFor({ type: 'comment.replied', comment: reply, frame: FRAME, actorKind: 'agent' }, 'c1'),
     ).toMatchObject({ comment: { parentId: 'cm1', url: 'http://localhost:4300/c/c1?frame=f1&comment=cm1' } })
+    /* the page, draft and invite events say who caused them: an account, and its agent */
+    const page = { id: 'p1', name: 'Home', status: { state: 'approved' as const, by: 'Casey', at: 5 } }
+    expect(
+      webhooks.payloadFor(
+        { type: 'page.approved', page, from: 'ready_for_review', by: { name: 'Casey', userId: 'u9' } },
+        'c1',
+      ),
+    ).toEqual({
+      actor: { name: 'Casey', userId: 'u9', agentKey: null },
+      page: {
+        id: 'p1',
+        name: 'Home',
+        state: 'approved',
+        from: 'ready_for_review',
+        note: null,
+        url: 'http://localhost:4300/c/c1?page=p1',
+      },
+    })
+    expect(
+      webhooks.payloadFor(
+        {
+          type: 'drafts.published',
+          draft: {
+            id: 'd1',
+            canvasId: 'c1',
+            frameIds: ['f1'],
+            commentId: 'cm1',
+            reply: 'Done',
+            status: 'published',
+            createdBy: 'Flows',
+            createdAt: 1,
+            publishId: 'pub1',
+          },
+          threads: [{ id: 'cm1', reply: 'Done', replyId: 'r9' }],
+          by: { name: 'Sam', userId: 'u1', agentKey: 'k1' },
+        },
+        'c1',
+      ),
+    ).toEqual({
+      actor: { name: 'Sam', userId: 'u1', agentKey: 'k1' },
+      draft: { id: 'd1', frameIds: ['f1'], publishId: 'pub1' },
+      threads: [{ id: 'cm1', reply: 'Done', replyId: 'r9' }],
+    })
+    expect(
+      webhooks.payloadFor(
+        {
+          type: 'invite.accepted',
+          invite: { id: 'i1', email: 'casey@client.test', role: 'comment' },
+          by: { name: 'casey@client.test', userId: 'u9' },
+        },
+        'c1',
+      ),
+    ).toEqual({
+      actor: { name: 'casey@client.test', userId: 'u9', agentKey: null },
+      invite: { id: 'i1', email: 'casey@client.test', role: 'comment', name: null },
+    })
     /* a comment pinned to the canvas: page and point instead of a frame */
     const { frameId: _frameId, ...rest } = COMMENT
     const onCanvas = { ...rest, id: 'cm2', pageId: 'p1', x: 820, y: 240, selector: '', snippet: '' }
     expect(
-      webhooks.payloadFor({ type: 'comment.created', comment: onCanvas, frame: undefined, actorKind: 'user' }),
+      webhooks.payloadFor({ type: 'comment.created', comment: onCanvas, frame: undefined, actorKind: 'user' }, 'c1'),
     ).toMatchObject({
       comment: { frameId: null, pageId: 'p1', x: 820, y: 240, url: 'http://localhost:4300/c/c1?page=p1&comment=cm2' },
       frame: null,

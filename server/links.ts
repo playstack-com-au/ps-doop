@@ -24,4 +24,8 @@ export function commentLink(comment: ElementComment): string {
   return `${base}comment=${encodeURIComponent(root)}`
 }
 
+/** A page of a canvas (src/lib/pageLink.ts has the browser's copy of the shape). */
+export const pageLink = (canvasId: string, pageId: string) =>
+  `${ORIGIN}/c/${canvasId}?page=${encodeURIComponent(pageId)}`
+
 export const settingsLink = (pane: string) => `${ORIGIN}/settings?pane=${pane}`

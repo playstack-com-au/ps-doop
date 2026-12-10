@@ -4,6 +4,7 @@ import { nanoid } from 'nanoid'
 import { db } from './db/index.ts'
 import * as t from './db/schema.ts'
 import * as authSchema from './db/auth-schema.ts'
+import { emitCanvasEvent } from './events.ts'
 import { env } from './env.ts'
 import { outsideOperation } from './journal.ts'
 import { mailerConfigured } from './mailer.ts'
@@ -122,8 +123,10 @@ export async function inviteToCanvas(input: {
   if (!account || !proven) return { invite, isNew: row.createdAt === now }
   const canvas = store.getCanvas(input.canvasId)
   const isNew = !!canvas && canvas.ownerId !== account.id && !canvas.memberIds?.includes(account.id)
-  if (isNew) await store.addMember(input.canvasId, account.id, input.invitedBy, input.role)
-  else await store.setMemberRole(input.canvasId, account.id, input.role)
+  if (isNew) {
+    await store.addMember(input.canvasId, account.id, input.invitedBy, input.role)
+    announceAccepted(invite, account.id)
+  } else await store.setMemberRole(input.canvasId, account.id, input.role)
   return { invite, userId: account.id, isNew }
 }
 
@@ -170,6 +173,17 @@ async function accept(invite: CanvasInvite, userId: string): Promise<void> {
     )
   }
   await db.update(t.canvasInvites).set({ acceptedAt: Date.now() }).where(eq(t.canvasInvites.id, invite.id))
+  announceAccepted(invite, userId)
+}
+
+/** `invite.accepted`: the address is a member now, and its account is who caused it. */
+function announceAccepted(invite: CanvasInvite, userId: string) {
+  if (!store.getCanvas(invite.canvasId)) return
+  emitCanvasEvent(invite.canvasId, {
+    type: 'invite.accepted',
+    invite: { id: invite.id, email: invite.email, role: invite.role, ...(invite.name ? { name: invite.name } : {}) },
+    by: { name: invite.name ?? invite.email, userId },
+  })
 }
 
 /** Every open invite of a proven address becomes a membership. Called where an address is

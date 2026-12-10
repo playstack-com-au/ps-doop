@@ -81,7 +81,7 @@ import {
   type TokenResult,
   type TokenType,
 } from '../shared/designTokens.ts'
-import { emitCanvasEvent } from './events.ts'
+import { emitCanvasEvent, type Cause } from './events.ts'
 import type {
   Actor,
   Canvas,
@@ -129,9 +129,17 @@ export function wire(b: Broadcast, t: AgentTouch, rooms: () => Iterable<string> 
   agentTouch = t
   openRooms = rooms
   /* an approved page that is edited goes back to in progress by itself (store.pageEdited) */
-  store.onPageStatus((canvasId, pages) =>
-    broadcast(canvasId, { type: 'canvas:pages', pages, actor: resolveActor({ name: BRAND.company, kind: 'user' }) }),
-  )
+  store.onPageStatus((canvasId, pages, pageId) => {
+    broadcast(canvasId, { type: 'canvas:pages', pages, actor: resolveActor({ name: BRAND.company, kind: 'user' }) })
+    const page = pages.find((p) => p.id === pageId)
+    if (page)
+      emitEvent(canvasId, {
+        type: 'page.status_changed',
+        page,
+        from: 'approved',
+        by: { name: page.status?.by ?? BRAND.company },
+      })
+  })
 }
 
 /* ------------------------------------------------------------------ */
@@ -3202,6 +3210,13 @@ function openClientThreads(canvas: Canvas, pageId: string): number {
  * review publishes the page first: the client is asked about what it is then shown.
  * Rejects with PageStatusError.
  */
+/** Who an event is put down to: the account acting, and the agent it acted through. */
+export const causeOf = (who: { name: string; userId?: string }, actor?: Actor): Cause => ({
+  name: who.name,
+  ...(who.userId ? { userId: who.userId } : {}),
+  ...(actor?.agentKey ? { agentKey: actor.agentKey } : {}),
+})
+
 export async function setPageStatus(
   canvasId: string,
   pageId: string,
@@ -3246,6 +3261,10 @@ export async function setPageStatus(
   })
   if (!pages) throw new PageStatusError(404, 'page not found')
   broadcast(canvasId, { type: 'canvas:pages', pages, actor })
+  const changed = { page: pages.find((p) => p.id === pageId) ?? page, from: current, by: causeOf(who, actor) }
+  emitEvent(canvasId, { type: 'page.status_changed', ...changed })
+  if (state === 'approved') emitEvent(canvasId, { type: 'page.approved', ...changed })
+  if (state === 'changes_requested') emitEvent(canvasId, { type: 'page.changes_requested', ...changed })
   logActivity(canvasId, actor, `set “${page.name}” to ${state.replaceAll('_', ' ')}`)
   return pages
 }

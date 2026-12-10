@@ -17,18 +17,31 @@ through a share link do not count. You can have up to 10.
 
 ## Events
 
-| `type`             | When                                               | Extra fields                                |
-| ------------------ | -------------------------------------------------- | ------------------------------------------- |
-| `comment.created`  | a comment is pinned to an element or to the canvas | `actor`, `comment`, `frame` (may be `null`) |
-| `comment.replied`  | a reply lands in a thread                          | `actor`, `comment`, `frame` (may be `null`) |
-| `comment.resolved` | a thread (or a lone reply) is resolved             | `actor`, `comment`, `frame` (may be `null`) |
-| `frame.created`    | a frame is created, by a person or an agent        | `actor`, `frame`                            |
-| `task.completed`   | an agent finishes a board card                     | `actor`, `task`                             |
-| `task.failed`      | an agent fails a board card (it waits for a retry) | `actor`, `task`, `reason`                   |
-| `ping`             | the **Send test** button                           | `message`                                   |
+| `type`                   | When                                                                 | Extra fields                                                                           |
+| ------------------------ | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `comment.created`        | a comment is pinned to an element or to the canvas                   | `actor`, `comment`, `frame` (may be `null`)                                            |
+| `comment.replied`        | a reply lands in a thread                                            | `actor`, `comment`, `frame` (may be `null`)                                            |
+| `comment.resolved`       | a thread (or a lone reply) is resolved                               | `actor`, `comment`, `frame` (may be `null`)                                            |
+| `frame.created`          | a frame is created, by a person or an agent                          | `actor`, `frame`                                                                       |
+| `task.completed`         | an agent finishes a board card                                       | `actor`, `task`                                                                        |
+| `task.failed`            | an agent fails a board card (it waits for a retry)                   | `actor`, `task`, `reason`                                                              |
+| `page.status_changed`    | a page's status is set                                               | `actor`, `page` (`id`, `name`, `state`, `from`, `note`, `url`)                         |
+| `page.approved`          | a page is approved (also sent as `page.status_changed`)              | `actor`, `page`                                                                        |
+| `page.changes_requested` | changes are requested on a page (also sent as `page.status_changed`) | `actor`, `page`                                                                        |
+| `drafts.published`       | a draft fix is sent: its frames published, its reply posted          | `actor`, `draft` (`id`, `frameIds`, `publishId`), `threads` (`id`, `reply`, `replyId`) |
+| `invite.accepted`        | an invited address becomes a member of the canvas                    | `actor`, `invite` (`id`, `email`, `role`, `name`)                                      |
+| `ping`                   | the **Send test** button                                             | `message`                                                                              |
 
 Events fire the same way whether the change came from the browser or an agent
 over MCP.
+
+### Who caused an event
+
+`actor` names who caused the event. On the page, draft and invite events it always carries
+`userId` (the account) and `agentKey` (the agent it acted through over MCP, an opaque hash of
+the account and the agent's name), each `null` when there is none. Comment events carry
+`userId` and `frame.created` carries `agentKey` when known. A receiver that writes back to the
+canvas through its own account or agent key compares these and skips the events it caused.
 
 ## Delivery
 

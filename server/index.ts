@@ -1091,6 +1091,15 @@ if (env.DOOP_TEST_HOOKS) {
     app.get('/test/mail', (req, res) => {
       res.json(mailSentTo(String(req.query.to ?? '')))
     })
+  /* the hook events of one canvas as a receiver would be sent them, oldest first */
+  const seenEvents: { canvasId: string; body: Record<string, unknown> }[] = []
+  onCanvasEvent((canvasId, event) => {
+    if (event.type !== 'asset.stored')
+      seenEvents.push({ canvasId, body: { type: event.type, ...webhooks.payloadFor(event, canvasId) } })
+  })
+  app.get('/test/events', (req, res) => {
+    res.json(seenEvents.filter((seen) => seen.canvasId === req.query.canvas).map((seen) => seen.body))
+  })
   /* one SQL statement on the server's own database, answered with its rows: a test stands in for
      someone changing the database by hand (an embedded PGlite has one writer, the server) */
   if (!env.isProduction)

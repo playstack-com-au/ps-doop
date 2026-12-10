@@ -16,6 +16,11 @@ export const webhooks: Catalog['webhooks'] = {
   eventFrameCreated: 'Um frame é criado',
   eventTaskCompleted: 'Um agente conclui um card do quadro',
   eventTaskFailed: 'Um agente falha em um card do quadro',
+  eventPageStatus: 'O status de uma página muda',
+  eventPageApproved: 'Uma página é aprovada',
+  eventPageChanges: 'Alterações são pedidas em uma página',
+  eventDraftsPublished: 'Um rascunho de correção e sua resposta são enviados',
+  eventInviteAccepted: 'Uma pessoa convidada entra em um canvas',
 
   loadFailed: 'Não foi possível carregar seus webhooks',
   createFailed: 'Não foi possível criar esse webhook',

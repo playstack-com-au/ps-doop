@@ -7,6 +7,11 @@ export const WEBHOOK_EVENTS = [
   'frame.created',
   'task.completed',
   'task.failed',
+  'page.status_changed',
+  'page.approved',
+  'page.changes_requested',
+  'drafts.published',
+  'invite.accepted',
 ] as const
 
 export type WebhookEventType = (typeof WEBHOOK_EVENTS)[number]

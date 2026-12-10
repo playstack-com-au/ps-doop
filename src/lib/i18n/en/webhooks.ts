@@ -15,6 +15,11 @@ export const webhooks = {
   eventFrameCreated: 'A frame is created',
   eventTaskCompleted: 'An agent finishes a board card',
   eventTaskFailed: 'An agent fails a board card',
+  eventPageStatus: 'A page’s status changes',
+  eventPageApproved: 'A page is approved',
+  eventPageChanges: 'Changes are requested on a page',
+  eventDraftsPublished: 'A draft fix and its reply are sent',
+  eventInviteAccepted: 'An invited person joins a canvas',
 
   loadFailed: 'Your webhooks could not be loaded',
   createFailed: 'That webhook could not be created',

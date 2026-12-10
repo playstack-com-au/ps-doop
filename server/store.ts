@@ -226,9 +226,9 @@ class Store {
 
   /* told when a page's status changes by itself: an approved page was edited (server/actions.ts
      sends the page list to the room) */
-  private pageStatusListener: (canvasId: string, pages: CanvasPageInfo[]) => void = () => {}
+  private pageStatusListener: (canvasId: string, pages: CanvasPageInfo[], pageId: string) => void = () => {}
 
-  onPageStatus(listener: (canvasId: string, pages: CanvasPageInfo[]) => void) {
+  onPageStatus(listener: (canvasId: string, pages: CanvasPageInfo[], pageId: string) => void) {
     this.pageStatusListener = listener
   }
 
@@ -254,7 +254,7 @@ class Store {
   private pageEdited(canvas: Canvas, pageId: string, by: string) {
     if (pageState(canvasPages(canvas).find((page) => page.id === pageId)) !== 'approved') return
     const pages = this.setPageStatus(canvas.id, pageId, { state: 'in_progress', by, at: Date.now() })
-    if (pages) this.pageStatusListener(canvas.id, pages)
+    if (pages) this.pageStatusListener(canvas.id, pages, pageId)
   }
 
   /** A design edit landed: the canvas is as recent as it. */

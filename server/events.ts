@@ -1,4 +1,15 @@
-import type { Actor, ActorKind, AgentTask, ElementComment, Frame } from '../shared/types.ts'
+import type { Draft } from '../shared/drafts.ts'
+import type { PageState } from '../shared/pageStatus.ts'
+import type { Actor, ActorKind, AgentTask, CanvasPageInfo, ElementComment, Frame } from '../shared/types.ts'
+
+/** Who caused an event: the account, and for an agent the key that names it
+ *  (shared/agentIdentity.ts). A receiver that writes back through its own account or agent
+ *  compares these to skip what it caused itself. */
+export interface Cause {
+  name: string
+  userId?: string
+  agentKey?: string
+}
 
 /**
  * Canvas events, for the things that happen AFTER a mutation has been stored
@@ -33,6 +44,25 @@ export type CanvasEvent =
   /** a board card an agent finished — status tasks ending are not events */
   | { type: 'task.completed'; task: AgentTask }
   | { type: 'task.failed'; task: AgentTask; reason: string }
+  /** a page's status was set (shared/pageStatus.ts). `page.approved` and
+   *  `page.changes_requested` are the same change, sent again under the name of the answer,
+   *  for a receiver that only wants those */
+  | {
+      type: 'page.status_changed' | 'page.approved' | 'page.changes_requested'
+      page: CanvasPageInfo
+      from: PageState
+      by: Cause
+    }
+  /** a draft was sent: its frames published and its reply posted (server/drafts.ts) */
+  | {
+      type: 'drafts.published'
+      draft: Draft
+      /** the threads it answered, each with the reply posted there */
+      threads: { id: string; reply: string; replyId?: string }[]
+      by: Cause
+    }
+  /** an invited address became a member of the canvas (server/canvasInvites.ts) */
+  | { type: 'invite.accepted'; invite: { id: string; email: string; role: string; name?: string }; by: Cause }
   /** an image landed in object storage for a canvas (fonts, avatars and svg are not events) */
   | { type: 'asset.stored'; asset: { id: string; mime: string; ext: string; size: number; canvasId: string } }
 

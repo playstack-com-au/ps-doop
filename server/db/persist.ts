@@ -1531,6 +1531,7 @@ export function deleteCanvas(canvasId: string) {
   purge(t.decisions, () => db.delete(t.decisions).where(eq(t.decisions.canvasId, canvasId)))
   purge(t.memoryProposals, () => db.delete(t.memoryProposals).where(eq(t.memoryProposals.canvasId, canvasId)))
   purge(t.canvasMembers, () => db.delete(t.canvasMembers).where(eq(t.canvasMembers.canvasId, canvasId)))
+  purge(t.canvasInvites, () => db.delete(t.canvasInvites).where(eq(t.canvasInvites.canvasId, canvasId)))
   purge(t.canvases, () => db.delete(t.canvases).where(eq(t.canvases.id, canvasId)))
 }
 

@@ -175,7 +175,9 @@ describe('canvas access model', () => {
 
   it('membership management is owner-only (members may leave)', async () => {
     expect((await invited.post(`/api/canvases/${canvasId}/members`, { email: 'stranger@test.dev' })).status).toBe(403)
-    expect((await owner.post(`/api/canvases/${canvasId}/members`, { email: 'nobody@test.dev' })).status).toBe(404)
+    /* an address with no account is invited all the same: its invite waits for it */
+    const waiting = await owner.post(`/api/canvases/${canvasId}/members`, { email: 'nobody@test.dev' })
+    expect(await waiting.json()).toMatchObject({ invite: { email: 'nobody@test.dev', role: 'edit' } })
     expect((await stranger.delete(`/api/canvases/${canvasId}/members/${invitedId}`)).status).toBe(403)
 
     const people = await (await owner.get(`/api/canvases/${canvasId}/members`)).json()

@@ -17,6 +17,9 @@ export const user = pgTable('user', {
   banned: boolean('banned').default(false),
   banReason: text('ban_reason'),
   banExpires: timestamp('ban_expires'),
+  /* a client account (server/clients.ts): someone invited to a canvas to review it,
+     never staff. Null or false = an ordinary account. */
+  client: boolean('client').default(false),
 })
 
 export const session = pgTable('session', {

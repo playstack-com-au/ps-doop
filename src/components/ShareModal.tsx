@@ -4,7 +4,7 @@ import { toLinkAccess, type CanvasRole, type LinkAccess } from '../../shared/can
 import type { FolderSummary } from '../../shared/folders'
 import { navigate } from '../App'
 import type { WorkspaceSummary } from '../../shared/types'
-import { api, ApiError, paywalledWorkspace, type CanvasMember } from '../lib/api'
+import { api, ApiError, paywalledWorkspace, type CanvasMember, type PendingInvite } from '../lib/api'
 import { PERSONAL_WORKSPACE, UpgradeModal } from './WorkspaceModals'
 import { authClient } from '../lib/auth'
 import { posthog } from '../lib/posthog'
@@ -93,6 +93,9 @@ export function ShareModal({
   const isOwner = !!canvas.ownerId && canvas.ownerId === meId
   const storedLinkAccess = toLinkAccess(canvas.linkAccess)
   const [people, setPeople] = useState<CanvasMember[] | null>(null)
+  /* invited addresses with no account yet: each waits with a link to pass on */
+  const [pending, setPending] = useState<PendingInvite[]>([])
+  const [copiedInvite, setCopiedInvite] = useState<string | null>(null)
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([])
   const [upgrade, setUpgrade] = useState<string | null>(null)
   const [email, setEmail] = useState('')
@@ -108,6 +111,11 @@ export function ShareModal({
       .listMembers(canvas.id)
       .then((members) => active && setPeople(members))
       .catch(() => active && setPeople([]))
+    /* refused for anyone who may not invite, who then sees none */
+    api
+      .listInvites(canvas.id)
+      .then((invites) => active && setPending(invites))
+      .catch(() => {})
     api
       .listWorkspaces()
       .then((res) => active && setWorkspaces(res.workspaces))
@@ -176,7 +184,15 @@ export function ShareModal({
     setBusy(true)
     setError(null)
     try {
-      const member = await api.inviteMember(canvas.id, clean, inviteRole)
+      const answer = await api.inviteMember(canvas.id, clean, inviteRole)
+      if (answer.userId === undefined) {
+        const { invite } = answer
+        setPending((current) => [invite, ...current.filter((other) => other.id !== invite.id)])
+        setEmail('')
+        setBusy(false)
+        return
+      }
+      const { invite: _invite, ...member } = answer
       setPeople((current) =>
         current?.some((person) => person.userId === member.userId)
           ? current.map((person) => (person.userId === member.userId ? member : person))
@@ -192,6 +208,29 @@ export function ShareModal({
           ? String(caught.body.error ?? t('panels.shareInviteFailed'))
           : t('panels.shareInviteFailed'),
       )
+    }
+    setBusy(false)
+  }
+
+  async function copyInvite(invite: PendingInvite) {
+    try {
+      await navigator.clipboard.writeText(invite.url)
+      setCopiedInvite(invite.id)
+      window.setTimeout(() => setCopiedInvite((current) => (current === invite.id ? null : current)), 2000)
+    } catch {
+      setError(t('panels.shareCopyFailed'))
+    }
+  }
+
+  async function revoke(invite: PendingInvite) {
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      await api.revokeInvite(canvas.id, invite.id)
+      setPending((current) => current.filter((other) => other.id !== invite.id))
+    } catch {
+      setError(t('panels.shareRemoveFailed'))
     }
     setBusy(false)
   }
@@ -340,6 +379,32 @@ export function ShareModal({
                     )}
                   </>
                 )
+              }
+            />
+          ))}
+          {pending.map((invite) => (
+            <PersonRow
+              key={invite.id}
+              className="px-[2px] py-1.5"
+              avatar={<Avatar name={invite.name ?? invite.email} size={28} />}
+              name={invite.name ?? invite.email}
+              detail={t('panels.shareInvitePending', { role: t(INVITE_ROLE_LABELS[invite.role]) })}
+              trailing={
+                <>
+                  <Button size="sm" onClick={() => void copyInvite(invite)}>
+                    <CopyIcon size={12} />
+                    {t(copiedInvite === invite.id ? 'panels.shareInviteCopied' : 'panels.shareCopyInvite')}
+                  </Button>
+                  <IconButton
+                    variant="danger"
+                    size="sm"
+                    aria-label={t('panels.shareRemove', { name: invite.email })}
+                    disabled={busy}
+                    onClick={() => void revoke(invite)}
+                  >
+                    <XIcon size={12} />
+                  </IconButton>
+                </>
               }
             />
           ))}

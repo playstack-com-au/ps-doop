@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { BRAND } from '../shared/brand.ts'
 import { capture } from './analytics.ts'
 import { env } from './env.ts'
 import { sendMail } from './mailer.ts'
@@ -33,7 +34,7 @@ export function productFeedbackEmail(
   return {
     to,
     replyTo: from.email,
-    subject: `Doop feedback from ${name}`,
+    subject: `${BRAND.name} feedback from ${name}`,
     text: [
       feedback.message,
       '',

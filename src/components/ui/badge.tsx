@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
    its own pill colour. `shape="pill"` is the rounder, roomier tag a review
    header names its source with (a repo, a site, a Figma file); it truncates. */
 const badgeVariants = cva(
-  'inline-flex items-center gap-1.5 whitespace-nowrap border text-micro font-medium leading-[1.4]',
+  'label-caps inline-flex items-center gap-1.5 whitespace-nowrap border text-micro font-medium leading-[1.4]',
   {
     variants: {
       tone: {
@@ -19,7 +19,7 @@ const badgeVariants = cva(
         accent: 'border-accent-ink/40 bg-transparent text-accent-ink',
         outline: 'border-line bg-transparent text-ink-soft',
         /* the one highlighted option in a set ("Popular") */
-        brand: 'border-transparent bg-brand text-white',
+        brand: 'border-transparent bg-brand text-on-brand',
         /* a confirmed state ("verified") */
         success: 'border-success/35 bg-success/10 text-success-ink',
       },

@@ -43,6 +43,7 @@
   --color-code: var(--code);
   --color-code-ink: var(--code-ink);
   --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
   --color-accent-ink: var(--accent-ink);
   --color-dot: var(--dot);
   --color-success: var(--success);
@@ -54,6 +55,7 @@
   --font-display: var(--font-display);
   --font-hero: var(--font-hero);
   --font-mono: var(--font-mono);
+  --font-label: var(--font-label);
   --shadow-card: var(--shadow-card);
   --shadow-pop: var(--shadow-pop);
   --shadow-modal: var(--shadow-modal);
@@ -167,43 +169,47 @@
      are white, and neutral greys carry every other layer — no warm cream.
      --paper is the canvas, --surface a floating panel, --paper-deep the
      pressed/selected row fill, --sub the filled well behind a field. */
-  --paper: #fdfdfd;
+  --paper: #f1f0ee;
   /* the stage behind the frames: a step below white, so a white frame reads
      on it without a border (Figma's canvas grey) */
-  --canvas: #f5f5f5;
-  --paper-deep: #f0f0f0;
+  --canvas: #e9e8e5;
+  --paper-deep: #e3e2df;
   --surface: #ffffff;
-  --sub: #f7f7f7;
-  --ink: #111111;
-  --ink-soft: #5f5e5b;
-  --ink-faint: #9c9b99;
+  --sub: #f6f5f3;
+  --ink: #0e0e0e;
+  --ink-soft: #3f3d3c;
+  --ink-faint: #6f6c6a;
   /* the quietest text: placeholders, unit letters inside fields */
-  --ink-ghost: #b8b8b8;
-  --line: #dcdcdc;
-  --line-soft: #ececec;
+  --ink-ghost: #a09d9a;
+  --line: #d3d1cd;
+  --line-soft: #e4e2df;
   /* the code well (CodeBlock, the HTML editors): dark in both themes */
   --code: #17171b;
   --code-ink: #e9e9ee;
   /* Selection blue is the one accent: selection, focus, the live-agent
      signal. Red only means "something failed", which --accent-ink carries. */
-  --brand: #0177d3;
+  --brand: #7c9cf4;
+  /* text and glyphs on a periwinkle fill: ink, which reads where white does not */
+  --on-brand: #0e0e0e;
   --accent-ink: #d0341f;
-  --dot: #ebebeb;
+  --dot: #dedcd8;
   /* Status: the fill (--success, --warning) tints and dots, the ink variant
      is text that sits on paper. Both flip with the theme. */
-  --success: #1fc16b;
-  --success-ink: #0f7a45;
-  --success-on-ink: #6fd8a0;
+  --success: #dbed64;
+  --success-ink: #4a5410;
+  --success-on-ink: #dbed64;
   --warning: #ff8447;
   --warning-ink: #a8481a;
   /* the silver hairline an active agent's avatar wears in the presence pill */
   --glaze-ring: #c9c9cd;
-  --font-ui: 'Inter', 'Doop Keys', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-ui: 'FK Grotesk', 'Inter', 'Doop Keys', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   /* Display is the SAME sans as the UI — the chrome is quiet by design. The
      home greeting's Hanken Grotesk Light is the one other face (`font-hero`). */
-  --font-display: 'Inter', 'Doop Keys', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --font-hero: 'Hanken Grotesk', 'Inter', 'Doop Keys', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-display: 'FK Grotesk', 'Inter', 'Doop Keys', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-hero: 'FK Grotesk', 'Hanken Grotesk', 'Inter', 'Doop Keys', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --font-mono: 'Geist Mono', 'Doop Keys', ui-monospace, monospace;
+  /* labels: Binnenland, set in capitals by `.label-caps` */
+  --font-label: 'Binnenland', 'FK Grotesk', 'Inter', 'Doop Keys', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   /* Ring system: no CSS borders on controls and panels — a 1px shadow ring
      draws the edge, and a soft two-step drop lifts it. --shadow-ring is a
      resting control (inputs, chips, buttons), --shadow-float a panel that
@@ -449,29 +455,29 @@
      white system, one step apart, so floating panels keep their edge. The
      shadcn tokens above resolve through these, so only the primitives and
      the shadows are redefined. */
-  --paper: #141414;
+  --paper: #0e0e0e;
   --canvas: var(--paper);
-  --paper-deep: #2a2a2a;
-  --surface: #1c1c1c;
-  --sub: #242424;
-  --ink: #f2f2f2;
-  --ink-soft: #a9a8a5;
-  --ink-faint: #7a7976;
+  --paper-deep: #3f3d3c;
+  --surface: #262524;
+  --sub: #1a1918;
+  --ink: #f1f0ee;
+  --ink-soft: #c4c1bd;
+  --ink-faint: #918e8a;
   --ink-ghost: #5c5c5c;
   --line: rgba(255, 255, 255, 0.13);
   --line-soft: rgba(255, 255, 255, 0.08);
   --dot: rgba(255, 255, 255, 0.07);
   /* Selection blue lifted for luminance on a dark ground; the failure red is
      softened the same way. */
-  --brand: #3a9bef;
+  --brand: #7c9cf4;
   --accent-ink: #ff6b57;
-  --success: #2fd47c;
-  --success-ink: #6fd8a0;
-  --success-on-ink: #0f7a45;
+  --success: #dbed64;
+  --success-ink: #dbed64;
+  --success-on-ink: #4a5410;
   --warning: #ff9a66;
   --warning-ink: #ffb58c;
   --glaze-ring: #6b6b70;
-  --sidebar: #181818;
+  --sidebar: #161615;
   /* Dark surfaces cannot lift on shadow alone: each tier keeps a light-catch
      ring on top of a deeper ambient drop. */
   --shadow-ring: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.25);
@@ -1292,4 +1298,34 @@ body[data-panel-resizing] * {
   [data-icon-motion] svg.lucide * {
     animation: none !important;
   }
+}
+
+/* ---- Playstack's faces ----
+   FK Grotesk for text and Binnenland for labels, read from public/brand/fonts when the files
+   are there (see public/brand/README.md); until then each stack falls through to Inter. */
+@font-face {
+  font-family: 'FK Grotesk';
+  src: url('/brand/fonts/FKGrotesk-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'FK Grotesk';
+  src: url('/brand/fonts/FKGrotesk-Medium.woff2') format('woff2');
+  font-weight: 500 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Binnenland';
+  src: url('/brand/fonts/Binnenland-Regular.woff2') format('woff2');
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+/* a label: Binnenland capitals, a step softer than body text and opened up a little, as
+   capitals need */
+.label-caps {
+  font-family: var(--font-label);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }

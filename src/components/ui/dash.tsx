@@ -95,7 +95,7 @@ function DashSectionLabel({
     <div
       data-slot="dash-section-label"
       className={cn(
-        'text-caption text-ink-faint [[data-rail=narrow]_&]:hidden',
+        'label-caps text-caption text-ink-faint [[data-rail=narrow]_&]:hidden',
         density === 'rail' ? 'px-[11px] pb-1.5 pt-3.5' : 'px-2.5 pb-2 pt-[22px]',
         className,
       )}

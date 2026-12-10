@@ -240,7 +240,7 @@ function StorybookReview({
       </div>
       <ModalLede>
         {discovery.components.length} {discovery.components.length === 1 ? 'component' : 'components'} found. Each lands
-        as a Doop component with its controls as variants; up to {MAX_STORYBOOK_COMPONENTS} per import.
+        as a Playstack component with its controls as variants; up to {MAX_STORYBOOK_COMPONENTS} per import.
       </ModalLede>
       <SearchField
         className="mt-4"
@@ -410,8 +410,9 @@ export function StorybookImportSection({ canvasId, setReview, onClose, onBack }:
     <>
       <ImportStepHeader icon={<AppIcon brand="storybook" size={40} />} title="Import from Storybook" />
       <ModalLede>
-        Paste the address your Storybook is published at. Its components land as Doop components with their controls as
-        variants, linked to their source files, and its theme becomes the canvas’s tokens. Import again to sync.
+        Paste the address your Storybook is published at. Its components land as Playstack components with their
+        controls as variants, linked to their source files, and its theme becomes the canvas’s tokens. Import again to
+        sync.
       </ModalLede>
       <Field className="mt-[22px]" label="Storybook URL" labelVariant="form" htmlFor="storybook-url">
         <Input

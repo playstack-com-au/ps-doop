@@ -86,14 +86,14 @@ export const auth = {
   openDoop: 'Open doop',
   desktopConnectTitle: 'Back to the doop app.',
   desktopConnectBody:
-    'Doop finishes connecting in the app, for the account signed in there. You can close this tab afterwards.',
+    'Playstack finishes connecting in the app, for the account signed in there. You can close this tab afterwards.',
   desktopConnectFailed: 'Could not hand the connection over to the doop app. Go back to the app and try again.',
 
   /* the desktop app's server settings, behind the sign-in screen's cog */
   serverSettings: 'Server settings',
-  serverTitle: 'Doop server',
-  serverLede: 'This app is connected to {host}. Enter another address to use a self-hosted Doop server.',
-  serverLedeLoading: 'Enter the address of the Doop server this app should use.',
+  serverTitle: 'Playstack server',
+  serverLede: 'This app is connected to {host}. Enter another address to use a self-hosted Playstack server.',
+  serverLedeLoading: 'Enter the address of the Playstack server this app should use.',
   serverAddress: 'Server address',
   serverHint: 'The app checks the server, asks you to confirm, then restarts.',
   serverConnect: 'Connect',
@@ -108,15 +108,16 @@ export const auth = {
   leaving: 'Leaving…',
 
   /* connecting a code editor (src/pages/EditorConnect.tsx) */
-  editorConnectTitle: 'Connect {editor} to Doop',
+  editorConnectTitle: 'Connect {editor} to Playstack',
   editorConnectBody:
-    'The Doop extension in {editor} will open your canvases and let the agents there design on them, as {email}. You can disconnect it any time in Settings → Connect AI.',
+    'The Playstack extension in {editor} will open your canvases and let the agents there design on them, as {email}. You can disconnect it any time in Settings → Connect AI.',
   editorConnectAllow: 'Connect {editor}',
   editorConnectSentTitle: 'Back to your editor.',
   editorConnectSentBody: '{editor} finishes signing in. You can close this tab afterwards.',
   editorConnectOpen: 'Open {editor}',
   editorConnectFailed: 'Could not connect the editor. Go back to it and try again.',
-  editorConnectBadLink: 'This link is incomplete or not from a Doop editor extension. Start again from your editor.',
+  editorConnectBadLink:
+    'This link is incomplete or not from a Playstack editor extension. Start again from your editor.',
   /* signing the doop CLI in (src/pages/CliConnect.tsx) */
   cliConnectTitle: 'Connect the doop CLI',
   cliConnectBody:

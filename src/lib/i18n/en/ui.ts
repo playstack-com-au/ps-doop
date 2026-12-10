@@ -3,7 +3,7 @@ export const ui = {
   confirm: 'Confirm',
   copyCode: 'copy',
   showSidebar: 'Show sidebar',
-  doopHome: 'Doop home',
+  doopHome: 'Playstack home',
   setUpManually: 'Set up manually',
   selectedOf: '{count} of {total} selected',
   errorTitle: 'This couldn’t be shown',

@@ -81,15 +81,16 @@ export const auth: Catalog['auth'] = {
   desktopSignedIn: 'Você entrou.',
   desktopHandoffFailed: 'Não foi possível passar o acesso para o app do doop. Volte ao app e tente de novo.',
   desktopSendingBack: 'Levando você de volta ao app do doop… Você pode fechar esta aba depois.',
-  openDoop: 'Abrir o doop',
+  openDoop: 'Abrir o Playstack',
   desktopConnectTitle: 'De volta ao app do doop.',
   desktopConnectBody: 'O doop conclui a conexão no app, para a conta conectada lá. Você pode fechar esta aba depois.',
   desktopConnectFailed: 'Não foi possível passar a conexão para o app do doop. Volte ao app e tente de novo.',
 
   serverSettings: 'Configurações do servidor',
-  serverTitle: 'Servidor do Doop',
-  serverLede: 'Este app está conectado a {host}. Informe outro endereço para usar um servidor Doop auto-hospedado.',
-  serverLedeLoading: 'Informe o endereço do servidor Doop que este app deve usar.',
+  serverTitle: 'Servidor do Playstack',
+  serverLede:
+    'Este app está conectado a {host}. Informe outro endereço para usar um servidor Playstack auto-hospedado.',
+  serverLedeLoading: 'Informe o endereço do servidor Playstack que este app deve usar.',
   serverAddress: 'Endereço do servidor',
   serverHint: 'O app verifica o servidor, pede sua confirmação e reinicia.',
   serverConnect: 'Conectar',
@@ -102,16 +103,16 @@ export const auth: Catalog['auth'] = {
   stopViewing: 'Parar de visualizar',
   leaving: 'Saindo…',
 
-  editorConnectTitle: 'Conectar o {editor} ao Doop',
+  editorConnectTitle: 'Conectar o {editor} ao Playstack',
   editorConnectBody:
-    'A extensão do Doop no {editor} vai abrir seus canvases e deixar os agentes de lá desenharem neles, como {email}. Você pode desconectá-la quando quiser em Configurações → Conectar IA.',
+    'A extensão do Playstack no {editor} vai abrir seus canvases e deixar os agentes de lá desenharem neles, como {email}. Você pode desconectá-la quando quiser em Configurações → Conectar IA.',
   editorConnectAllow: 'Conectar o {editor}',
   editorConnectSentTitle: 'De volta ao seu editor.',
   editorConnectSentBody: 'O {editor} conclui o acesso. Você pode fechar esta aba depois.',
   editorConnectOpen: 'Abrir o {editor}',
   editorConnectFailed: 'Não foi possível conectar o editor. Volte a ele e tente de novo.',
   editorConnectBadLink:
-    'Este link está incompleto ou não veio de uma extensão do Doop. Comece de novo pelo seu editor.',
+    'Este link está incompleto ou não veio de uma extensão do Playstack. Comece de novo pelo seu editor.',
   cliConnectTitle: 'Conectar a CLI do doop',
   cliConnectBody:
     'A CLI do doop em {name} vai abrir seus canvases e desenhar neles, como {email}. Continue só se você acabou de rodar doop login lá. Você pode desconectá-la quando quiser em Configurações → Conectar IA.',

@@ -43,10 +43,7 @@ export function SideRail({
   onToggleInspector,
   docked = false,
   guest = false,
-  settings = true,
 }: {
-  /** off for a client account, which has no settings to open */
-  settings?: boolean
   /** carries `right`, so the islands follow the panels as they open */
   style: CSSProperties
   docked?: boolean
@@ -102,7 +99,7 @@ export function SideRail({
         className={cn(docked ? cn(dockedIsland, 'mt-auto') : cn(island, 'bottom-3.5'), 'gap-1.5')}
         style={islandStyle}
       >
-        {!guest && settings && (
+        {!guest && (
           <ToolbarControl label={t('shell.settings')} onClick={() => navigate('/settings')}>
             <GearIcon />
           </ToolbarControl>

@@ -844,6 +844,46 @@ body[data-panel-resizing] * {
   }
 }
 
+/* ---- the client's screens ----
+   Their few motions, each short and one-shot: a row, card or pill rises in (`client-rise`,
+   staggered by its caller's animation-delay), the comments panel slides in from its edge
+   (`client-slide`), and a status tag that just changed pops (`client-pop`). Under reduced
+   motion all three only fade. */
+@keyframes client-rise {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+@keyframes client-slide {
+  from {
+    transform: translateX(12px);
+    opacity: 0;
+  }
+}
+@keyframes client-pop {
+  from {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+}
+.client-rise {
+  animation: client-rise 0.28s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.client-slide {
+  animation: client-slide 0.22s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.client-pop {
+  animation: client-pop 0.2s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .client-rise,
+  .client-slide,
+  .client-pop {
+    animation: fade-in 0.2s ease both;
+  }
+}
+
 /* the presence status line slipping in from below when it rotates */
 @keyframes status-in {
   from {

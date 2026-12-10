@@ -201,9 +201,16 @@ export function renderableSnapshot(row: Snapshot & { html: string }): Frame {
 }
 
 /** A page as a client is handed it: its name, colour and where it stands. */
-export function clientPage({ id, name, background, status }: CanvasPageInfo): CanvasPageInfo {
+function clientPage({ id, name, background, status }: CanvasPageInfo): CanvasPageInfo {
   const { byUserId: _, ...shown } = status ?? { state: undefined }
   return { id, name, ...(background ? { background } : {}), ...(status ? { status: shown as PageStatus } : {}) }
+}
+
+/** The pages a client is shown: those the team gave a status or published something of. A
+ *  page with neither (a scratch page, the components) is the team's own. */
+export function clientPages(pages: readonly CanvasPageInfo[], snapshots: readonly Snapshot[]): CanvasPageInfo[] {
+  const shown = new Set(snapshots.map((row) => row.pageId))
+  return pages.filter((page) => page.status || shown.has(page.id)).map(clientPage)
 }
 
 /** The canvas as a client is handed it: its name, its pages and the published frames. No
@@ -214,7 +221,7 @@ export function clientCanvas(canvas: Canvas, snapshots: Snapshot[]): Canvas {
     name: canvas.name,
     createdAt: canvas.createdAt,
     updatedAt: Math.max(canvas.createdAt, ...snapshots.map((row) => row.publishedAt)),
-    pages: canvasPages(canvas).map(clientPage),
+    pages: clientPages(canvasPages(canvas), snapshots),
     frames: snapshots.map(snapshotFrame),
     role: 'comment',
     approver: false,

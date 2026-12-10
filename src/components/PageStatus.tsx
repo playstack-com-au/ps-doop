@@ -5,6 +5,7 @@ import { BRAND } from '../../shared/brand'
 import { ApiError, api, errorMessage } from '../lib/api'
 import { canCommentOpenCanvas, canEditOpenCanvas, useStore } from '../lib/store'
 import { useLocale, useT, type Translate } from '../lib/i18n'
+import { cn } from '../lib/utils'
 import { Tooltip } from './ui/tooltip'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
@@ -28,15 +29,29 @@ const TONE = {
   approved: 'success',
 } as const
 
+const SAID: Partial<Record<PageState, 'client.saidApproved' | 'client.saidChanges'>> = {
+  approved: 'client.saidApproved',
+  changes_requested: 'client.saidChanges',
+}
+
 const pageStateLabel = (state: PageState, t: Translate) => t(LABEL[state])
 
 /** Where a page stands, as the tag beside its name. Hover or focus says who put it there and
  *  when, with the client's note when changes were asked for. */
-export function PageStatusBadge({ page, className }: { page: CanvasPageInfo; className?: string }) {
+export function PageStatusBadge({
+  page,
+  className,
+  plain = false,
+}: {
+  page: CanvasPageInfo
+  className?: string
+  /** the tag alone, where it sits inside a row that is itself a button */
+  plain?: boolean
+}) {
   const t = useT()
   const { locale } = useLocale()
   const state = pageState(page)
-  const detail = page.status && statusDetail(page.status, t, locale)
+  const detail = !plain && page.status && statusDetail(page.status, t, locale)
   return (
     <Tooltip label={detail && [detail.line, detail.note].filter(Boolean).join(' ')}>
       <Badge tone={TONE[state]} className={className} data-page-status={state} tabIndex={detail ? 0 : undefined}>
@@ -61,7 +76,7 @@ function statusDetail(status: PageStatus, t: Translate, locale: string): { line:
  * Where the open page stands and what the person looking may answer, at the foot of the
  * canvas: a client's way to approve a page, ask for changes or reopen it.
  */
-export function PageStatusBar({ canvasId }: { canvasId: string }) {
+export function PageStatusBar({ canvasId, docked = false }: { canvasId: string; docked?: boolean }) {
   const t = useT()
   const { locale } = useLocale()
   const page = useStore((s) => s.canvas?.pages?.find((p) => p.id === s.activePageId))
@@ -70,16 +85,23 @@ export function PageStatusBar({ canvasId }: { canvasId: string }) {
   const state = pageState(page)
   const detail = statusDetail(page.status, t, locale)
   const answers = status.moves(page)
+  /* with nothing to answer and nothing to add, the page's badge has said it */
+  if (!detail && answers.length === 0) return null
   return (
     <div
       role="status"
       data-page-status-bar
-      className="pointer-events-auto absolute bottom-3.5 left-1/2 z-30 flex max-w-[calc(100%-32px)] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-panel bg-surface py-1.5 pr-1.5 pl-3.5 text-body text-ink shadow-pop max-md:bottom-[calc(98px+env(safe-area-inset-bottom))] max-md:w-max"
+      className={cn(
+        'flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-surface text-body text-ink',
+        docked
+          ? 'flex-none justify-between border-t border-line-soft px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))]'
+          : 'client-rise pointer-events-auto absolute bottom-3.5 left-[calc((100%-var(--chrome-right,0px))/2)] z-30 max-w-[min(560px,calc(100%-var(--chrome-right,0px)-32px))] -translate-x-1/2 rounded-panel py-1.5 pr-1.5 pl-3.5 shadow-pop',
+      )}
     >
       {detail ? (
         <span className="min-w-0 py-1">
           {detail.line}
-          {detail.note && <span className="block text-ink-soft">{detail.note}</span>}
+          {detail.note && <span className="line-clamp-2 text-ink-soft">{detail.note}</span>}
         </span>
       ) : (
         <span className="min-w-0 py-1">{pageStateLabel(state, t)}</span>
@@ -129,7 +151,10 @@ export function usePageStatusMoves(canvasId: string): {
 
   const send = (pageId: string, state: PageState, extra: { note?: string; confirm?: boolean } = {}) =>
     api.setPageStatus(canvasId, pageId, { state, ...extra }).then((pages) => {
-      useStore.getState().setPages(pages, canvasId)
+      const s = useStore.getState()
+      s.setPages(pages, canvasId)
+      /* an answer is said back; the team's own moves show in the tag */
+      if (!canEdit) s.pushNotice(t(SAID[state] ?? 'client.saidReopened'))
     })
   const failed = (err: unknown) => useStore.getState().pushNotice(errorMessage(err, t('client.statusFailed')))
 

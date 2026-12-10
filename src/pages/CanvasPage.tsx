@@ -49,9 +49,8 @@ import { noteActiveDay } from '../lib/githubStar'
 import { Onboarding } from '../components/Onboarding'
 import { ErrorBoundary } from '../components/ui/error-boundary'
 import { AccessBanner } from '../components/AccessBanner'
-import { PageStatusBar } from '../components/PageStatus'
-import { ShareModal } from '../components/ShareModal'
 import { NoAccess } from '../components/AccessScreens'
+import { ShareModal } from '../components/ShareModal'
 import { ExportModal } from '../components/ExportModal'
 import { CardFailureNotices } from '../components/CardFailureNotices'
 import { pageFrames } from '../../shared/pages'
@@ -80,7 +79,6 @@ import { libraryResumeWaits } from '../lib/libraryResume'
 import { copyPicked, hasElementClip, pasteLayer } from '../lib/elementClipboard'
 import { isCanvasClipboard, writeCanvasClipboard } from '../lib/canvasClipboard'
 import { authClient } from '../lib/auth'
-import { useMe } from '../lib/me'
 import { avatarUrl } from '../../shared/avatar'
 import { openSupportChat, posthog } from '../lib/posthog'
 import { useIsMobile } from '../hooks/use-mobile'
@@ -755,8 +753,6 @@ export function CanvasPage({
   /* the face's photo comes from the account, not the room: our own presence
      is never in the roster */
   const { data: session } = authClient.useSession()
-  /* a client account (server/clients.ts) reviews and comments: no menu, settings or agents */
-  const isClient = useMe(session?.user.id)?.client === true
   const others = useMemo(
     () => Object.values(presences).filter((p) => p.clientId !== me.clientId),
     [presences, me.clientId],
@@ -919,40 +915,26 @@ export function CanvasPage({
       >
         <div className="flex min-w-0 items-center gap-2">
           <BarPill className="min-w-0 gap-1 pr-3 pl-1">
-            {isClient ? (
-              /* a client has no files, canvases or commands to reach: the mark goes home */
-              <Button
-                variant="bare"
-                size="icon-sm"
-                className={barPillIconBtn}
-                aria-label={t('client.backHome')}
-                title={t('client.backHome')}
-                onClick={() => navigate('/')}
-              >
-                <DoopMark size={14} />
-              </Button>
-            ) : (
-              <MainMenu
-                trigger={
-                  <Button
-                    variant="bare"
-                    size="icon-sm"
-                    className={barPillIconBtn}
-                    aria-label={t('actions.mainMenu')}
-                    title={t('actions.mainMenu')}
-                  >
-                    <DoopMark size={14} />
-                  </Button>
-                }
-              />
-            )}
+            <MainMenu
+              trigger={
+                <Button
+                  variant="bare"
+                  size="icon-sm"
+                  className={barPillIconBtn}
+                  aria-label={t('actions.mainMenu')}
+                  title={t('actions.mainMenu')}
+                >
+                  <DoopMark size={14} />
+                </Button>
+              }
+            />
             <CanvasName readOnly={readOnly} />
             {readOnly && (
               <Badge tone="outline" title={t('canvas.readOnlyBadgeTitle')}>
                 {role === 'comment' ? t('canvas.canComment') : t('canvas.viewOnly')}
               </Badge>
             )}
-            {!isClient && <CanvasIdMenu canvasId={canvasId} onCopied={showToast} />}
+            <CanvasIdMenu canvasId={canvasId} onCopied={showToast} />
             {connected ? (
               /* nothing to save for someone who can only look */
               !readOnly && (
@@ -975,7 +957,7 @@ export function CanvasPage({
           <LivePresence me={meFace} others={others} onRenameSelf={() => setRenaming(true)} />
         </div>
         <div className="ml-auto flex flex-none items-center gap-2 max-md:hidden">
-          {!guest && !isClient && (
+          {!guest && (
             <BarPill>
               {!readOnly && (
                 <>
@@ -998,7 +980,7 @@ export function CanvasPage({
             </BarPill>
           )}
           <BarPill>
-            {!guest && !isClient && (
+            {!guest && (
               <Button variant="bare" className={barPillBtn} onClick={() => setShowShare(true)}>
                 <ShareUpIcon className="size-3.5" />
                 {t('canvas.share')}
@@ -1138,13 +1120,8 @@ export function CanvasPage({
                 <Onboarding canvasId={canvasId} />
               </ErrorBoundary>
             )}
-            {isClient ? (
-              <PageStatusBar canvasId={canvasId} />
-            ) : (
-              !mobileGuest && <AccessBanner guest={guest} onSignUp={onSignUp} onSignIn={onSignIn} />
-            )}
+            {!mobileGuest && <AccessBanner guest={guest} onSignUp={onSignUp} onSignIn={onSignIn} />}
             {!isMobile &&
-              !isClient &&
               (layersOpen ? (
                 <LayersPanel
                   onAddFrame={addFrame}
@@ -1211,7 +1188,6 @@ export function CanvasPage({
             )}
             {!isMobile && (
               <SideRail
-                settings={!isClient}
                 style={{ right: chrome.island }}
                 docked={docked}
                 agentsOpen={showActivity}
@@ -1284,7 +1260,7 @@ export function CanvasPage({
                     <ImportIcon /> {t('canvas.importWebsite')}
                   </Button>
                 )}
-                {!guest && !isClient && (
+                {!guest && (
                   <Button
                     variant="ghost"
                     className="h-11 justify-start gap-2.5 border-line bg-surface px-4"
@@ -1321,7 +1297,7 @@ export function CanvasPage({
                 >
                   <PlayIcon /> {presentLabel}
                 </Button>
-                {!guest && !isClient && (
+                {!guest && (
                   <Button
                     variant="ghost"
                     className="h-11 justify-start gap-2.5 px-4 text-ink-soft"

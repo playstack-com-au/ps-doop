@@ -212,6 +212,7 @@ export function Stage({
   bounds,
   docked = false,
   hideTools = false,
+  tools = true,
 }: {
   onAddFrame: () => void
   /** px the top bar, floating panels and islands cover at each of the
@@ -224,6 +225,9 @@ export function Stage({
   /** the panels are docked, so the tool rail is a full-height column too */
   docked?: boolean
   hideTools?: boolean
+  /** off where there is one tool and nothing to switch to (a client's review page): the
+   *  rail goes, the zoom pill stays, and a press on the bare canvas pans (no canvas comments) */
+  tools?: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
   /* read by the fit callbacks, which outlive a render */
@@ -1035,6 +1039,8 @@ export function Stage({
     if (action === 'marquee') startMarquee(e)
     if (action === 'zoom') startZoom(e)
     if (action === 'comment-canvas') {
+      /* a client's stage takes comments on frames only: the bare canvas pans */
+      if (!tools) return startPan(e, isBackground)
       /* a finger that moves is a pan, a finger that lifts in place is a
          comment: the pan follows the movement, the comment checks the
          distance on release and only opens when there was none */
@@ -1350,7 +1356,7 @@ export function Stage({
             'absolute bottom-[calc(8px+env(safe-area-inset-bottom))] left-1/2 z-[35] -translate-x-1/2',
             'md:top-[calc(var(--chrome-top,0px)+10px)] md:bottom-auto md:left-[var(--rail-left,14px)] md:translate-x-0 md:transition-[left] md:duration-150',
             docked && 'md:top-[var(--chrome-top,0px)] md:bottom-0',
-            (uiHidden || hideTools) && 'hidden',
+            (uiHidden || hideTools || !tools) && 'hidden',
           )}
         >
           {isDrawingTool(tool) && (

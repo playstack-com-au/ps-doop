@@ -475,14 +475,22 @@ function toClients(canvasId: string, msg: ServerMessage) {
   if (msg.type === 'comment' && msg.comment.clientThread)
     shown = { type: 'comment', comment: published.clientComment(msg.comment) }
   else if (msg.type === 'canvas:renamed') shown = { type: 'canvas:renamed', name: msg.name, actor: PUBLISHER }
-  else if (msg.type === 'canvas:pages')
-    shown = {
-      type: 'canvas:pages',
-      pages: msg.pages.map(published.clientPage),
-      actor: PUBLISHER,
-    }
-  if (!shown) return
-  for (const conn of clientConns.values()) if (conn.canvasId === canvasId) send(conn.ws, shown)
+  else if (msg.type === 'canvas:deleted') shown = msg
+  else if (msg.type === 'canvas:pages') {
+    /* which pages a client is shown depends on what is published: read, then sent */
+    const { pages } = msg
+    void published
+      .published(canvasId)
+      .then((rows) =>
+        sendClients(canvasId, { type: 'canvas:pages', pages: published.clientPages(pages, rows), actor: PUBLISHER }),
+      )
+      .catch((err: unknown) => console.error('[clients] pages', err))
+  }
+  if (shown) sendClients(canvasId, shown)
+}
+
+function sendClients(canvasId: string, msg: ServerMessage) {
+  for (const conn of clientConns.values()) if (conn.canvasId === canvasId) send(conn.ws, msg)
 }
 
 /* a publish, once stored: each client in the room gets the new versions, with their HTML
@@ -2137,11 +2145,19 @@ app.get('/api/canvases', async (req, res) => {
         list.map(async ({ meta }) => {
           /* previewed by a published frame, and dated by the last publish: never by the live canvas */
           const shown = await published.published(meta.id)
+          const canvas = store.getCanvas(meta.id)
           return {
             id: meta.id,
             name: meta.name,
             updatedAt: Math.max(meta.createdAt, ...shown.map((row) => row.publishedAt)),
             ...(shown[0] ? { previewFrameId: shown[0].frameId } : {}),
+            /* its pages and where each stands: the client's home is this list */
+            pages: canvas
+              ? published.clientPages(canvasPages(canvas), shown).map((page) => {
+                  const first = shown.find((row) => row.pageId === page.id)
+                  return { ...page, ...(first ? { previewFrameId: first.frameId } : {}) }
+                })
+              : [],
           }
         }),
       ),
@@ -3189,7 +3205,7 @@ app.put('/api/canvases/:id/pages/:pageId/status', async (req, res) => {
       { name: req.user!.name, userId: req.user!.id, canEdit: !!role && roleAllows(role, 'edit') },
       userActor(req),
     )
-    res.json(req.user!.client ? pages.map(published.clientPage) : pages)
+    res.json(req.user!.client ? published.clientPages(pages, await published.published(req.params.id)) : pages)
   } catch (error) {
     if (!(error instanceof actions.PageStatusError)) throw error
     res.status(error.status).json({

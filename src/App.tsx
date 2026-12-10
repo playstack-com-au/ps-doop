@@ -7,6 +7,7 @@ import { Settings } from './pages/Settings'
 import { CanvasPage } from './pages/CanvasPage'
 import { InvitePage } from './pages/InvitePage'
 import { ClientHome } from './pages/ClientHome'
+import { ClientReview } from './pages/ClientReview'
 import { PrototypePage } from './pages/PrototypePage'
 import { AuthPage } from './pages/AuthPage'
 import { DesktopHandoff } from './pages/DesktopHandoff'
@@ -232,8 +233,13 @@ export function App() {
   /* a client account has its canvases to review and nothing else: every other path is its
      list (the server refuses the rest anyway, server/clientGate.ts). Decided once /api/me
      has answered, so staff never flash the client's home nor a client the dashboard. */
-  if (!canvasId && !me) return <AuthScreen />
-  if (me?.client && !canvasId) return <ClientHome email={session.user.email} />
+  if (!me) return <AuthScreen />
+  if (me.client)
+    return canvasId ? (
+      <ClientReview canvasId={canvasId} key={canvasId} email={session.user.email} name={session.user.name} />
+    ) : (
+      <ClientHome email={session.user.email} />
+    )
 
   const screen = prototypeOf ? (
     <PrototypePage canvasId={prototypeOf} key={prototypeOf} />

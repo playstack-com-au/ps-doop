@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { colorFor } from '../../shared/types'
-import { canCommentOpenCanvas, useStore } from '../lib/store'
+import { canCommentOpenCanvas, canEditOpenCanvas, useStore } from '../lib/store'
 import { api } from '../lib/api'
 import { posthog } from '../lib/posthog'
 import { timeAgo } from '../lib/time'
@@ -31,6 +31,7 @@ export function CommentsPanel() {
   const canvas = useStore((s) => s.canvas)
   const activePageId = useStore((s) => s.activePageId)
   const [filter, setFilter] = useState<ThreadState>('open')
+  const canEdit = useStore(canEditOpenCanvas)
   const t = useT()
 
   const threads = useMemo(() => pageThreads(comments, canvas, activePageId), [comments, canvas, activePageId])
@@ -41,7 +42,8 @@ export function CommentsPanel() {
   if (threads.length === 0) {
     return (
       <PanelBody className="py-2">
-        <div className={emptyNote}>{t('stage.noComments')}</div>
+        {/* the tool and the menu are an editor's words; anyone else just clicks */}
+        <div className={emptyNote}>{t(canEdit ? 'stage.noComments' : 'client.noComments')}</div>
       </PanelBody>
     )
   }
@@ -145,6 +147,8 @@ function ThreadRow({ thread }: { thread: CommentThreadGroup }) {
   const resolved = threadState(thread) === 'resolved'
   /* a view link reads threads; it neither replies nor resolves */
   const canComment = useStore(canCommentOpenCanvas)
+  /* only an editor's reply can call an agent */
+  const canEdit = useStore(canEditOpenCanvas)
   const t = useT()
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
@@ -283,7 +287,7 @@ function ThreadRow({ thread }: { thread: CommentThreadGroup }) {
               variant="bare"
               inputSize="auto"
               className="h-7 w-full min-w-0 rounded-row bg-surface px-2.5 shadow-ring focus:shadow-elevation-1-focus md:text-label"
-              placeholder={t('stage.replyPanelPlaceholder')}
+              placeholder={t(canEdit ? 'stage.replyPanelPlaceholder' : 'stage.replyEllipsis')}
               aria-label={t('stage.replyTo', { name: root.from })}
               value={draft}
               disabled={sending}

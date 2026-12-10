@@ -505,9 +505,9 @@ function VersionToggle({ canvasId, frameId, snapshotId }: { canvasId: string; fr
   }, [frameId, version, live])
   if (version === null) return null
   return (
-    <div className="mt-1 flex items-center justify-between gap-2 text-caption text-ink-soft">
+    <div className="mt-1.5 flex items-center justify-between gap-2 text-caption whitespace-nowrap text-ink-soft">
       <span>{live ? t('stage.showingLive') : t('stage.showingPublished')}</span>
-      <Button variant="link" size="inline" className="shrink-0" aria-pressed={live} onClick={() => setLive(!live)}>
+      <Button size="pill" className="shrink-0" onClick={() => setLive(!live)}>
         {live ? t('stage.showPublished') : t('stage.showLive')}
       </Button>
     </div>

@@ -1167,6 +1167,11 @@ function sendRenderFailure(res: express.Response, error: unknown, fallback = 're
   return res.status(500).json({ error: error instanceof Error ? error.message : fallback })
 }
 
+async function clientRequest(req: express.Request): Promise<boolean> {
+  const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) }).catch(() => null)
+  return !!(session?.user as { client?: boolean } | undefined)?.client
+}
+
 /** May this request be drawn the canvas's live frames: a signed-in account that is not a
  *  client and has a place on the canvas. */
 async function seesLiveFrames(req: express.Request, canvasId: string): Promise<boolean> {
@@ -1185,7 +1190,10 @@ app.get('/i/:id.:ext', async (req, res) => {
   if (!live) return res.status(404).end()
   /* on a canvas with published versions, the live frame is drawn only for the team: a client
      account, or anyone signed out holding the frame's id, gets its published version */
-  const shown = published.hasPublished(live.canvasId) && !(await seesLiveFrames(req, live.canvasId))
+  const shown = published.hasPublished(live.canvasId)
+    ? !(await seesLiveFrames(req, live.canvasId))
+    : /* nothing published yet: there is nothing to draw for a client account */
+      !!req.headers.cookie && (await clientRequest(req))
   const version = shown ? await published.publishedFrame(live.canvasId, id) : undefined
   if (shown && !version?.html) return res.status(404).end()
   const frame = version?.html ? published.renderableSnapshot({ ...version, html: version.html }) : live
@@ -2123,12 +2131,18 @@ app.get('/api/canvases', async (req, res) => {
      which agents work there */
   if (req.user!.client)
     return res.json(
-      list.map(({ meta }) => ({
-        id: meta.id,
-        name: meta.name,
-        updatedAt: meta.updatedAt,
-        ...(meta.previewFrameId ? { previewFrameId: meta.previewFrameId } : {}),
-      })),
+      await Promise.all(
+        list.map(async ({ meta }) => {
+          /* previewed by a published frame, and dated by the last publish: never by the live canvas */
+          const shown = await published.published(meta.id)
+          return {
+            id: meta.id,
+            name: meta.name,
+            updatedAt: Math.max(meta.createdAt, ...shown.map((row) => row.publishedAt)),
+            ...(shown[0] ? { previewFrameId: shown[0].frameId } : {}),
+          }
+        }),
+      ),
     )
   const peopleIds = new Set(list.flatMap(({ people }) => people))
   const [rows, work] = await Promise.all([
@@ -4139,7 +4153,7 @@ app.post('/api/comments/:id/replies', async (req, res) => {
   }
   if (req.user!.client) {
     /* a client answers in the threads it is shown, and calls no agent */
-    if (!thread.root.clientThread) return res.status(404).json({ error: 'comment not found' })
+    if (!found.clientThread || !thread.root.clientThread) return res.status(404).json({ error: 'comment not found' })
     const answer = await actions.replyToComment(
       req.params.id,
       text,
@@ -4182,7 +4196,8 @@ app.post('/api/comments/:id/resolve', async (req, res) => {
   const found = await actions.comment(req.params.id)
   if (!found) return res.status(404).json({ error: 'comment not found' })
   if (!(await requireCanvas(req, res, found.canvasId, 'comment'))) return
-  if (req.user!.client && !(await clientThreadOf(found))) return res.status(404).json({ error: 'comment not found' })
+  if (req.user!.client && !(found.clientThread && (await clientThreadOf(found))))
+    return res.status(404).json({ error: 'comment not found' })
   const resolved = await actions.resolveComment(req.params.id, req.user!.name)
   res.json(req.user!.client && resolved ? published.clientComment(resolved) : resolved)
 })

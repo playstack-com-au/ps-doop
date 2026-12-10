@@ -173,6 +173,11 @@ describe('before anything is published', () => {
     room.close()
     const canvas = await json<{ frames: unknown[]; role: string }>(clientGet(`/api/canvases/${canvasId}`))
     expect(canvas).toMatchObject({ frames: [], role: 'comment' })
+    /* no image of the live frame either, and no preview of it on the client's home */
+    expect((await client.get(`/i/${home}.png`)).status).toBe(404)
+    const listed = await json<{ id: string; previewFrameId?: string }[]>(clientGet('/api/canvases'))
+    expect(listed).toEqual([expect.objectContaining({ id: canvasId })])
+    expect(listed[0]!.previewFrameId).toBeUndefined()
     /* the frame's own comment route refuses a frame the client was never shown */
     const res = await client.post(`/api/frames/${home}/comments`, { text: 'hello', x: 1, y: 1 })
     expect(res.status).toBe(404)
@@ -390,6 +395,21 @@ describe('drafts', () => {
     expect(later.init.canvas.frames.find((f) => f.id === pricing)?.html).toContain('Pricing v1')
     later.close()
     expect((await staff.post(`/api/canvases/${canvasId}/drafts/${draft.id}/publish`)).status).toBe(409)
+  })
+
+  it('is not sent once the thread it answers was closed', async () => {
+    const left = await json<WireComment>(
+      client.post(`/api/frames/${home}/comments`, { text: 'And the button?', x: 5, y: 5 }),
+    )
+    const draft = await json<{ id: string }>(
+      staff.post(`/api/canvases/${canvasId}/drafts`, { frameIds: [home], commentId: left.id, reply: 'Changed it.' }),
+    )
+    await json(client.post(`/api/comments/${left.id}/resolve`))
+    const sent = await staff.post(`/api/canvases/${canvasId}/drafts/${draft.id}/publish`)
+    expect(sent.status).toBe(409)
+    const versions = await json<unknown[]>(staff.get(`/api/canvases/${canvasId}/published/frames/${home}`))
+    expect(versions).toHaveLength(2)
+    await json(staff.delete(`/api/canvases/${canvasId}/drafts/${draft.id}`))
   })
 
   it('keeps every published version of a frame, newest first', async () => {

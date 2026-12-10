@@ -140,9 +140,12 @@ export function rejectDraft(id: string, by: string): Promise<Draft> {
  *  the canvas must be in memory (the caller's route or tool loads them). */
 export function publishDraft(id: string, by: Publisher): Promise<{ draft: Draft; replyId?: string }> {
   return withOpen(id, async (open) => {
-    const { publishId, snapshots, skipped } = await publishFrames(open.canvasId, open.frameIds, by)
-    if (skipped.length && !snapshots.length && open.frameIds.length)
-      throw new DraftError(409, 'its frames are being written to: try again once the agent is done')
+    /* checked before anything goes out: a draft is sent whole or not at all */
+    if (open.frameIds.some((frameId) => actions.isFrameStreaming(frameId)))
+      throw new DraftError(409, 'one of its frames is being written to: try again once the agent is done')
+    if (open.reply && open.commentId && !(await actions.openThread(open.commentId)))
+      throw new DraftError(409, 'the thread it answers was closed: reject this draft, or send the fix with a new one')
+    const { publishId, snapshots } = await publishFrames(open.canvasId, open.frameIds, by)
     const reply = open.reply
       ? open.commentId
         ? await actions.replyToComment(open.commentId, open.reply, by.name, by.userId, 'user', actions.NO_MENTIONS)

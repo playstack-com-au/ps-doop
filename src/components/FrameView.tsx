@@ -1166,7 +1166,10 @@ export const FrameView = memo(function FrameView({
   const html = useThrottledValue(source, 150)
   /* the store holds the frame's source: the canvas's component stylesheets and token
      values are composed in here, so they follow the store with no frame update */
-  const { html: composed, shared } = useComposedFrame(html, { partial: !!stream })
+  const live = useComposedFrame(html, { partial: !!stream })
+  /* a published version is whole already: the canvas's styles as they are now are not composed in */
+  const composed = shownVersion === undefined ? live.html : html
+  const shared = shownVersion === undefined ? live.shared : ''
   const remoteEditor = editors[0]
 
   /* The iframe loads a bootstrap once; HTML is posted in and DOM-morphed in
@@ -2119,6 +2122,8 @@ export const FrameView = memo(function FrameView({
   useEffect(() => {
     function saveEdited(serialized: string, discrete: boolean, edit: number | null) {
       if (ephemeralFrames.has(frame.id)) return
+      /* a published version is being shown in the frame's place: nothing made on it is the frame's */
+      if (useStore.getState().shownVersions[frame.id] !== undefined) return
       /* the runtime's document carries what was composed into it (component stylesheets,
          token values): the store, the undo history and the server get its source */
       const edited = frameSource(serialized)

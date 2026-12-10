@@ -254,8 +254,10 @@ export async function publishFrames(
   canvasId: string,
   frameIds: readonly string[],
   by: Publisher,
-  publishId = nanoid(10),
+  /** frames to publish as removed whatever became of them (they left the page being published) */
+  removed: readonly string[] = [],
 ): Promise<{ publishId: string; snapshots: Snapshot[]; skipped: string[] }> {
+  const publishId = nanoid(10)
   const canvas = store.getCanvas(canvasId)
   if (!canvas) return { publishId, snapshots: [], skipped: [...frameIds] }
   const { runCanvasWrite } = await import('./canvasWrites.ts')
@@ -264,7 +266,7 @@ export async function publishFrames(
   const skipped: string[] = []
   for (const frameId of new Set(frameIds)) {
     const live = store.getFrame(frameId)
-    if (!live || live.canvasId !== canvasId || live.hidden) {
+    if (!live || live.canvasId !== canvasId || live.hidden || removed.includes(frameId)) {
       const last = shown.get(frameId)
       if (last && !last.removed) rows.push({ ...last, id: nanoid(12), publishId, html: '', removed: true })
       else if (!last) skipped.push(frameId)
@@ -314,5 +316,5 @@ export async function publishPage(canvasId: string, pageId: string, by: Publishe
   const gone = (await published(canvasId))
     .filter((row) => row.pageId === pageId && !live.includes(row.frameId))
     .map((row) => row.frameId)
-  return publishFrames(canvasId, [...live, ...gone], by)
+  return publishFrames(canvasId, [...live, ...gone], by, gone)
 }

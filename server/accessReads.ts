@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import { db } from './db/index.ts'
+import * as authSchema from './db/auth-schema.ts'
 import * as t from './db/schema.ts'
 import { isCanvasRole, toLinkAccess, type CanvasRole, type LinkAccess } from '../shared/canvasRole.ts'
 import {
@@ -35,6 +36,8 @@ export interface FolderNode {
 
 export interface PersonAccess {
   userId: string
+  /** a client account (server/clients.ts): invited to review, never staff */
+  client: boolean
   /** the workspaces they are in, and their role in each */
   workspaces: Map<string, WorkspaceRole>
   /** every folder of those workspaces, to find a folder's top-level folder */
@@ -151,18 +154,31 @@ export async function accessOn(userId: string, canvasId: string): Promise<[Perso
 export async function readPeopleAccess(userIds: readonly string[]): Promise<Map<string, PersonAccess>> {
   const ids = [...new Set(userIds)]
   const found = new Map<string, PersonAccess>(
-    ids.map((userId) => [userId, { userId, workspaces: new Map(), folders: new Map(), grants: new Map() }]),
+    ids.map((userId) => [
+      userId,
+      { userId, client: false, workspaces: new Map(), folders: new Map(), grants: new Map() },
+    ]),
   )
   if (!ids.length) return found
-  const memberships = await db
-    .select({
-      userId: t.workspaceMembers.userId,
-      workspaceId: t.workspaceMembers.workspaceId,
-      role: t.workspaceMembers.role,
-    })
-    .from(t.workspaceMembers)
-    .innerJoin(t.workspaces, eq(t.workspaces.id, t.workspaceMembers.workspaceId))
-    .where(inArray(t.workspaceMembers.userId, ids))
+  const [clients, memberships] = await Promise.all([
+    db
+      .select({ userId: authSchema.user.id, client: authSchema.user.client })
+      .from(authSchema.user)
+      .where(inArray(authSchema.user.id, ids)),
+    db
+      .select({
+        userId: t.workspaceMembers.userId,
+        workspaceId: t.workspaceMembers.workspaceId,
+        role: t.workspaceMembers.role,
+      })
+      .from(t.workspaceMembers)
+      .innerJoin(t.workspaces, eq(t.workspaces.id, t.workspaceMembers.workspaceId))
+      .where(inArray(t.workspaceMembers.userId, ids)),
+  ])
+  for (const row of clients) {
+    const person = found.get(row.userId)
+    if (person) person.client = row.client === true
+  }
   const workspaceIds = [...new Set(memberships.map((m) => m.workspaceId))]
   if (!workspaceIds.length) return found
   const groupsOf = db

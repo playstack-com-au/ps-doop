@@ -64,9 +64,15 @@ export function isAdmin(user: { role?: string | null } | undefined): boolean {
 /** What this person may do on this canvas, or null for no access at all. */
 function roleFrom(person: PersonAccess | undefined, canvas: CanvasAccess | undefined): CanvasRole | null {
   if (!canvas) return null
-  if (!canvas.ownerId) return 'edit'
+  if (!canvas.ownerId) return capClientRole(person, 'edit')
   if (!person) return null
-  return higherRole(durableFrom(person, canvas), sharedLinkLevel(canvas))
+  return capClientRole(person, higherRole(durableFrom(person, canvas), sharedLinkLevel(canvas)))
+}
+
+/** A client account (server/clients.ts) reviews and comments, never designs: whatever its invite,
+ *  workspace or share link grants, its role stops at comment. */
+function capClientRole(person: PersonAccess | undefined, role: CanvasRole | null): CanvasRole | null {
+  return person?.client && role === 'edit' ? 'comment' : role
 }
 
 /** What this person may do on this canvas for good — as its owner, an invited

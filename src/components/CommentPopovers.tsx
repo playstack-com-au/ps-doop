@@ -323,7 +323,7 @@ export function CommentComposer({
               key={role.id}
               variant="ghost"
               size="pill"
-              className="border-dashed px-2 font-semibold text-ink-soft hover:border-brand hover:bg-transparent hover:text-brand"
+              className="border-dashed px-2 font-semibold text-ink-soft hover:border-brand hover:bg-transparent hover:text-brand-ink"
               title={`${role.name} — ${role.blurb}`}
               onClick={() => setText((current) => (current ? current.replace(/\s*$/, ' ') : '') + `@${role.id} `)}
             >
@@ -334,7 +334,7 @@ export function CommentComposer({
       )}
       <div className="flex items-center justify-end gap-2">
         {mentioned && (
-          <span className="mr-auto inline-flex items-center gap-1 text-caption font-semibold text-brand">
+          <span className="mr-auto inline-flex items-center gap-1 text-caption font-semibold text-brand-ink">
             <RoleMark role={mentioned} size={13} />
             {t('stage.willPickUp', { name: mentioned.name })}
           </span>
@@ -451,7 +451,7 @@ export function CommentThread({
                 <b style={{ color: colorFor(c.from) }}>{c.from}</b>
                 <span className="flex min-w-0 items-center gap-1">
                   {status && (
-                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-caption font-semibold text-brand">
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-caption font-semibold text-brand-ink">
                       {status}
                     </span>
                   )}
@@ -720,7 +720,7 @@ function ThreadReply({
         </Button>
         {mentioned && (
           <span
-            className="ml-auto inline-flex min-w-0 items-center gap-1 truncate text-caption font-semibold text-brand"
+            className="ml-auto inline-flex min-w-0 items-center gap-1 truncate text-caption font-semibold text-brand-ink"
             title={t('stage.willPickUp', { name: mentioned.name })}
           >
             <RoleMark role={mentioned} size={13} />

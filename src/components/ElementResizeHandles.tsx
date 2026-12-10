@@ -51,10 +51,10 @@ const ROTATE_ZONE_INSET = `calc(${ROTATE_ZONE_INSET_PX}px / var(--zoom, 1))`
    the outline's own rgb(60,130,246) (FrameView). Tailwind only emits classes
    it finds spelled out, so these stay literal strings. */
 const CORNER_CLASS =
-  'pointer-events-auto absolute touch-none bg-white shadow-[0_0_0_calc(1px/var(--zoom,1))_rgb(60,130,246)]'
+  'pointer-events-auto absolute touch-none bg-white shadow-[0_0_0_calc(1px/var(--zoom,1))_var(--brand)]'
 /* the size badge under the element: centred, counter-scaled, never in the way */
 const BADGE_CLASS =
-  'pointer-events-none absolute top-full left-1/2 origin-top whitespace-nowrap rounded-tag bg-[rgb(60,130,246)] px-2 py-1 text-label font-medium text-white tabular-nums'
+  'pointer-events-none absolute top-full left-1/2 origin-top whitespace-nowrap rounded-tag bg-brand px-2 py-1 text-label font-medium text-on-brand tabular-nums'
 /* a press that travels less than this is a click, not a resize */
 const MOVE_THRESHOLD_PX = 2
 

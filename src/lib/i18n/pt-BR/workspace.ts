@@ -89,7 +89,7 @@ export const workspace: Catalog['workspace'] = {
   billingDescription:
     'O Pro é cobrado por assento: cada pessoa no workspace, mensal ou anualmente. Os assentos acompanham a lista de pessoas — adicione alguém e a próxima fatura aumenta, remova e ela diminui.',
   billingDisabledDescription:
-    'A cobrança não está configurada neste servidor. Workspaces estão incluídos no doop auto-hospedado; não há nada a pagar aqui.',
+    'A cobrança não está configurada neste servidor. Workspaces estão incluídos no Playstack Canvas auto-hospedado; não há nada a pagar aqui.',
   plan: 'Plano',
   planTeam: 'Pro',
   planPersonal: 'Pessoal',

@@ -99,7 +99,7 @@ export function CliAgentRow({
         sub={t('models.desktopOnly')}
         action={
           <a
-            className="inline-flex items-center gap-[6px] py-1 text-body font-medium text-brand hover:underline"
+            className="inline-flex items-center gap-[6px] py-1 text-body font-medium text-brand-ink hover:underline"
             href={DOWNLOAD_URL}
             target="_blank"
             rel="noreferrer"

@@ -9,9 +9,9 @@ export const BRAND = {
   name: 'Playstack Canvas',
   /** who runs it, and who a client asks for access */
   company: 'Playstack',
-  ink: '#0E0E0E',
-  inkSoft: '#3F3D3C',
-  ground: '#F1F0EE',
+  ink: '#111111',
+  inkSoft: '#5F5E5B',
+  ground: '#FDFDFD',
   surface: '#FFFFFF',
-  accent: '#7C9CF4',
+  accent: '#0177D3',
 } as const

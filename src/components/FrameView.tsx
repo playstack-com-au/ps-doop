@@ -2346,7 +2346,7 @@ export const FrameView = memo(function FrameView({
                 data-frame-size=""
                 /* screen px, under the frame's bottom edge and centred on it,
                    the way an element's size badge sits */
-                className="pointer-events-none absolute whitespace-nowrap rounded-tag bg-[rgb(60,130,246)] px-2 py-1 text-label font-medium text-white tabular-nums"
+                className="pointer-events-none absolute whitespace-nowrap rounded-tag bg-brand px-2 py-1 text-label font-medium text-on-brand tabular-nums"
                 style={{
                   left: `calc(var(--vx, 0px) + ${frame.x + frame.width / 2}px * var(--zoom, 1))`,
                   /* under the box the turned frame covers, so a turn never
@@ -2395,7 +2395,7 @@ export const FrameView = memo(function FrameView({
               )}
               {isSyncedFrame(frame.html) && (
                 <Tooltip label={t('stage.syncedTip')} side="top" align="start">
-                  <span className="flex shrink-0 items-center text-brand">
+                  <span className="flex shrink-0 items-center text-brand-ink">
                     <SyncIcon width={11} height={11} />
                   </span>
                 </Tooltip>
@@ -2411,7 +2411,7 @@ export const FrameView = memo(function FrameView({
                   <span
                     className={cn(
                       'flex shrink-0 items-center',
-                      isGithubPlaceholder(frame.html) ? 'text-ink-faint' : 'text-brand',
+                      isGithubPlaceholder(frame.html) ? 'text-ink-faint' : 'text-brand-ink',
                     )}
                   >
                     <GithubIcon width={11} height={11} />

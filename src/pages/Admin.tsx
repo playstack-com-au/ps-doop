@@ -235,7 +235,7 @@ export function Admin() {
             <div>
               <DashTitle>
                 {t('admin.title')}
-                <em className="not-italic text-brand">.</em>
+                <em className="not-italic text-brand-ink">.</em>
               </DashTitle>
               <DashSubtitle>
                 {stats

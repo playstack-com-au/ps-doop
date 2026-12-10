@@ -783,7 +783,7 @@ export function LayersPanel({
               title={libraryWaits ? t('components.libraryTabWaiting') : t('components.title')}
               badge={
                 libraryWaits ? (
-                  <Dot size="sm" className="absolute top-0.5 right-0.5 text-brand" data-library-dot />
+                  <Dot size="sm" className="absolute top-0.5 right-0.5 text-brand-ink" data-library-dot />
                 ) : undefined
               }
             >
@@ -1200,9 +1200,9 @@ function NodeRow({
           onCaret={hasChildren ? onToggle : undefined}
           icon={
             node.component === 'main' ? (
-              <ComponentIcon width={14} height={14} className="text-brand" data-component-icon="main" />
+              <ComponentIcon width={14} height={14} className="text-brand-ink" data-component-icon="main" />
             ) : node.component === 'instance' ? (
-              <InstanceIcon width={14} height={14} className="text-brand" data-component-icon="instance" />
+              <InstanceIcon width={14} height={14} className="text-brand-ink" data-component-icon="instance" />
             ) : (
               <LayerKindIcon kind={node.kind} />
             )

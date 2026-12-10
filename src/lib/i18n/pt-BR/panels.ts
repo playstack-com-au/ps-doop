@@ -255,7 +255,7 @@ export const panels: Catalog['panels'] = {
   shareCopyLink: 'Copiar link',
   shareUpgradeReason: 'Mover um canvas para um workspace exige um plano Pro.',
   shareGalleryTitle:
-    'Qualquer pessoa no doop pode visualizar e copiar um canvas listado. O canvas em si continua privado.',
+    'Qualquer pessoa no Playstack Canvas pode visualizar e copiar um canvas listado. O canvas em si continua privado.',
   shareGallery: 'Mostrar na galeria da comunidade',
   shareGalleryBlurb: 'As pessoas podem visualizá-lo e copiá-lo para a própria conta. Seu canvas continua privado.',
   shareDescriptionPlaceholder: 'O que é este design? Uma ou duas linhas ajudam as pessoas a encontrá-lo.',

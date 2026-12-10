@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 import { BRAND } from '../../../shared/brand'
 import { Logo } from '../Logo'
 
-/** Logo + "Doop", the lockup used in headers, the auth card and the footer. */
+/** Logo + the company name, the lockup used in headers, the auth card and the footer. */
 function Wordmark({
   size = 'md',
   className,

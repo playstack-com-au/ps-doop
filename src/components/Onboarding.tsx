@@ -155,7 +155,7 @@ export function Onboarding({ canvasId }: { canvasId: string }) {
                  radius, the ring, the chrome's 12px medium voice */
               className="pointer-events-auto absolute top-3 left-3 z-30 h-9 gap-2 rounded-pill bg-surface px-3 text-label font-medium text-ink shadow-ring hover:bg-surface"
             >
-              <SparkIcon size={14} className="text-brand" /> {t('canvas.gettingStarted')}
+              <SparkIcon size={14} className="text-brand-ink" /> {t('canvas.gettingStarted')}
               <span className="text-caption text-ink-faint tabular-nums">{done}/2</span>
             </Button>
           </SheetTrigger>

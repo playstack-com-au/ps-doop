@@ -185,7 +185,7 @@ function PanelTabButtons({
         onClick={() => onOpen('tasks')}
       >
         <SparkIcon />
-        {working > 0 && <ToolbarDot className="bg-success" />}
+        {working > 0 && <ToolbarDot className="signal-edge bg-success" />}
       </ToolbarControl>
       {comments}
       <ToolbarControl side={tooltipSide} label={t('canvas.activity')} onClick={() => onOpen('activity')}>

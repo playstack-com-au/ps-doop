@@ -183,7 +183,7 @@ export function ImageModelCard() {
                   />
                 </div>
               )}
-              {chosen && <CheckIcon size={16} strokeWidth={2.2} className="flex-none text-brand" aria-hidden />}
+              {chosen && <CheckIcon size={16} strokeWidth={2.2} className="flex-none text-brand-ink" aria-hidden />}
             </div>
           )
         })}

@@ -64,7 +64,7 @@ export function UpdateCardView({ version, restarting = false, onRestart, onLater
     >
       <header className="flex items-center justify-between">
         <h2 id="update-card-title" className="flex items-center gap-2 text-lead font-semibold text-ink">
-          <DownloadIcon size="rail" className="text-brand" aria-hidden />
+          <DownloadIcon size="rail" className="text-brand-ink" aria-hidden />
           {t('shell.updateTitle')}
         </h2>
         <IconButton

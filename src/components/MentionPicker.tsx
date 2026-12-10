@@ -241,7 +241,7 @@ export function MentionText({ text }: { text: string }) {
     <>
       {mentionSegments(text, names).map((part, i) =>
         part.person ? (
-          <span key={i} className="font-medium text-brand">
+          <span key={i} className="font-medium text-brand-ink">
             {part.text}
           </span>
         ) : (
@@ -264,7 +264,7 @@ function LinkedText({ text }: { text: string }) {
             href={part.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="break-all text-brand underline-offset-2 hover:underline"
+            className="break-all text-brand-ink underline-offset-2 hover:underline"
             /* a link in a comments-panel row opens itself, not the thread */
             onClick={(e) => e.stopPropagation()}
           >

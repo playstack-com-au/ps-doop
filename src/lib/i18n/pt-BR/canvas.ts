@@ -70,7 +70,7 @@ export const canvas: Catalog['canvas'] = {
   },
   cardFailed: '“{card}” falhou: {reason}',
   cardsFailed: '{count} cards falharam: {reason}',
-  appUpdated: 'O doop foi atualizado',
+  appUpdated: 'O Playstack Canvas foi atualizado',
   reload: 'Recarregar',
 
   notFoundTitle: 'Canvas não encontrado',

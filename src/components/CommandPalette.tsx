@@ -80,7 +80,7 @@ export function CommandPalette({ onClose, onAsk }: { onClose: () => void; onAsk:
                   onAsk(ask)
                 }}
               >
-                <SparkIcon width={14} height={14} aria-hidden className="flex-none text-brand" />
+                <SparkIcon width={14} height={14} aria-hidden className="flex-none text-brand-ink" />
                 <span className="min-w-0 flex-1 truncate">{t('actions.paletteAsk', { query: ask })}</span>
               </CommandItem>
             </CommandGroup>

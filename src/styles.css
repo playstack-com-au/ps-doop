@@ -44,6 +44,7 @@
   --color-code-ink: var(--code-ink);
   --color-brand: var(--brand);
   --color-on-brand: var(--on-brand);
+  --color-brand-ink: var(--brand-ink);
   --color-accent-ink: var(--accent-ink);
   --color-dot: var(--dot);
   --color-success: var(--success);
@@ -169,35 +170,38 @@
      are white, and neutral greys carry every other layer — no warm cream.
      --paper is the canvas, --surface a floating panel, --paper-deep the
      pressed/selected row fill, --sub the filled well behind a field. */
-  --paper: #f1f0ee;
+  --paper: #fdfdfd;
   /* the stage behind the frames: a step below white, so a white frame reads
      on it without a border (Figma's canvas grey) */
-  --canvas: #e9e8e5;
-  --paper-deep: #e3e2df;
+  --canvas: #f5f5f5;
+  --paper-deep: #f0f0f0;
   --surface: #ffffff;
-  --sub: #f6f5f3;
-  --ink: #0e0e0e;
-  --ink-soft: #3f3d3c;
-  --ink-faint: #6f6c6a;
+  --sub: #f7f7f7;
+  --ink: #111111;
+  --ink-soft: #5f5e5b;
+  --ink-faint: #9c9b99;
   /* the quietest text: placeholders, unit letters inside fields */
-  --ink-ghost: #a09d9a;
-  --line: #d3d1cd;
-  --line-soft: #e4e2df;
+  --ink-ghost: #b8b8b8;
+  --line: #dcdcdc;
+  --line-soft: #ececec;
   /* the code well (CodeBlock, the HTML editors): dark in both themes */
   --code: #17171b;
   --code-ink: #e9e9ee;
   /* Selection blue is the one accent: selection, focus, the live-agent
      signal. Red only means "something failed", which --accent-ink carries. */
-  --brand: #7c9cf4;
-  /* text and glyphs on a periwinkle fill: ink, which reads where white does not */
-  --on-brand: #0e0e0e;
+  --brand: #0177d3;
+  --brand-ink: var(--brand);
+  /* text and glyphs on a brand fill */
+  --on-brand: #ffffff;
+  /* the brand as text or a glyph; a light accent needs a deeper step here */
+  --brand-ink: var(--brand);
   --accent-ink: #d0341f;
-  --dot: #dedcd8;
+  --dot: #ebebeb;
   /* Status: the fill (--success, --warning) tints and dots, the ink variant
      is text that sits on paper. Both flip with the theme. */
-  --success: #dbed64;
-  --success-ink: #4a5410;
-  --success-on-ink: #dbed64;
+  --success: #1fc16b;
+  --success-ink: #0f7a45;
+  --success-on-ink: #6fd8a0;
   --warning: #ff8447;
   --warning-ink: #a8481a;
   /* the silver hairline an active agent's avatar wears in the presence pill */
@@ -455,29 +459,29 @@
      white system, one step apart, so floating panels keep their edge. The
      shadcn tokens above resolve through these, so only the primitives and
      the shadows are redefined. */
-  --paper: #0e0e0e;
+  --paper: #141414;
   --canvas: var(--paper);
-  --paper-deep: #3f3d3c;
-  --surface: #262524;
-  --sub: #1a1918;
-  --ink: #f1f0ee;
-  --ink-soft: #c4c1bd;
-  --ink-faint: #918e8a;
+  --paper-deep: #2a2a2a;
+  --surface: #1c1c1c;
+  --sub: #242424;
+  --ink: #f2f2f2;
+  --ink-soft: #a9a8a5;
+  --ink-faint: #7a7976;
   --ink-ghost: #5c5c5c;
   --line: rgba(255, 255, 255, 0.13);
   --line-soft: rgba(255, 255, 255, 0.08);
   --dot: rgba(255, 255, 255, 0.07);
   /* Selection blue lifted for luminance on a dark ground; the failure red is
      softened the same way. */
-  --brand: #7c9cf4;
+  --brand: #3a9bef;
   --accent-ink: #ff6b57;
-  --success: #dbed64;
-  --success-ink: #dbed64;
-  --success-on-ink: #4a5410;
+  --success: #2fd47c;
+  --success-ink: #6fd8a0;
+  --success-on-ink: #0f7a45;
   --warning: #ff9a66;
   --warning-ink: #ffb58c;
   --glaze-ring: #6b6b70;
-  --sidebar: #161615;
+  --sidebar: #181818;
   /* Dark surfaces cannot lift on shadow alone: each tier keeps a light-catch
      ring on top of a deeper ambient drop. */
   --shadow-ring: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.25);
@@ -1328,4 +1332,9 @@ body[data-panel-resizing] * {
   font-family: var(--font-label);
   text-transform: uppercase;
   letter-spacing: 0.06em;
+}
+
+/* lime is a live signal and nearly vanishes on the light ground: a hairline of ink keeps it seen */
+@utility signal-edge {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent);
 }

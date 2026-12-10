@@ -248,11 +248,11 @@ export function ComponentsPanel() {
                       {def.source?.library ? (
                         <BookOpenIcon
                           size="rail"
-                          className="flex-none text-brand"
+                          className="flex-none text-brand-ink"
                           aria-label={t('components.libraryLinked')}
                         />
                       ) : (
-                        <ComponentIcon size="rail" className="flex-none text-brand" />
+                        <ComponentIcon size="rail" className="flex-none text-brand-ink" />
                       )}
                       {renaming === def.id ? (
                         <ComponentNameInput def={def} onDone={() => setRenaming(null)} />

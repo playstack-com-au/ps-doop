@@ -87,7 +87,7 @@ export const workspace = {
   billingDescription:
     'Pro is billed per seat: every person in the workspace, monthly or yearly. Seats follow the people list — add someone and the next invoice grows, remove them and it shrinks.',
   billingDisabledDescription:
-    'Billing isn’t configured on this server. Workspaces are included on self-hosted doop; there is nothing to pay for here.',
+    'Billing isn’t configured on this server. Workspaces are included on self-hosted Playstack Canvas; there is nothing to pay for here.',
   plan: 'Plan',
   planTeam: 'Pro',
   planPersonal: 'Personal',

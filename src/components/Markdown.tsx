@@ -80,7 +80,7 @@ function renderInline(spans: Inline[]): ReactNode {
             href={span.href}
             target="_blank"
             rel="noreferrer"
-            className="text-brand underline-offset-2 hover:underline"
+            className="text-brand-ink underline-offset-2 hover:underline"
           >
             {renderInline(span.children)}
           </a>

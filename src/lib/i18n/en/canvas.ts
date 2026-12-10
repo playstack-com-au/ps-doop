@@ -69,7 +69,7 @@ export const canvas = {
   },
   cardFailed: '“{card}” failed: {reason}',
   cardsFailed: '{count} cards failed: {reason}',
-  appUpdated: 'doop was updated',
+  appUpdated: 'Playstack Canvas was updated',
   reload: 'Reload',
 
   /* canvas not found */

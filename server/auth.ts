@@ -19,6 +19,8 @@ import { BRAND } from '../shared/brand.ts'
 import { getInstanceSettings } from './instanceSettings.ts'
 import { purgeUserData } from './accountDeletion.ts'
 import { mcpOAuthPlugins, ssoRedirectUri } from './mcpOAuth.ts'
+import { clientPortalOn, staffDomains } from './clients.ts'
+import { clientPortalGuard, portalUserGate } from './clientPortalAuth.ts'
 import { createHash } from 'node:crypto'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import {
@@ -48,8 +50,17 @@ import {
  */
 const ADMIN_EMAILS = env.ADMIN_EMAILS.map((s) => s.toLowerCase())
 
-/** Empty means public signup; otherwise only exact email domains may register. */
-const SIGNUP_EMAIL_DOMAINS = env.SIGNUP_EMAIL_DOMAINS.map((s) => s.toLowerCase().replace(/^@/, '')).filter(Boolean)
+/**
+ * The team's email domains: an address at one is a team account, never a client. With the
+ * client portal on, STAFF_EMAIL_DOMAINS (server/clients.ts) replaces SIGNUP_EMAIL_DOMAINS, which
+ * is then ignored. Empty means public signup outside invite-only mode; otherwise only these
+ * exact domains may register on their own.
+ */
+const SIGNUP_EMAIL_DOMAINS = clientPortalOn()
+  ? [...staffDomains()]
+  : env.SIGNUP_EMAIL_DOMAINS.map((s) => s.toLowerCase().replace(/^@/, '')).filter(Boolean)
+if (clientPortalOn() && env.SIGNUP_EMAIL_DOMAINS.length)
+  console.warn('[auth] SIGNUP_EMAIL_DOMAINS is ignored: STAFF_EMAIL_DOMAINS replaces it')
 
 /**
  * Whether an unverified account may sign in. Set REQUIRE_EMAIL_VERIFICATION
@@ -367,13 +378,16 @@ export function loginProvidersConfig(): {
   appleNative: boolean
 } {
   const apple = loadAppleConfig()
+  /* the client portal (server/clients.ts) signs in by a code, a password, Microsoft
+     or SSO only: the other providers are not offered, and refused if called */
+  const others = !clientPortalOn()
   return {
     ...oidcPublicConfig(),
-    google: loadGoogleConfig() !== null,
+    google: others && loadGoogleConfig() !== null,
     microsoft: loadMicrosoftConfig() !== null,
-    github: loadGithubConfig() !== null,
-    apple: apple?.web != null,
-    appleNative: apple?.appBundleIdentifier != null,
+    github: others && loadGithubConfig() !== null,
+    apple: others && apple?.web != null,
+    appleNative: others && apple?.appBundleIdentifier != null,
   }
 }
 
@@ -480,9 +494,10 @@ function assertSignupDomainAllowed(email: string): void {
 
 /**
  * Who a new account is. With SIGNUP_INVITE_ONLY, an address signs up only when something
- * names it: ADMIN_EMAILS, a SIGNUP_EMAIL_DOMAINS domain or a workspace invite make it staff;
- * a canvas invite alone makes it a client (server/clients.ts). Without it, anyone the domain
- * rule lets in is staff, and a canvas invite still makes a client.
+ * names it: ADMIN_EMAILS, a team domain (SIGNUP_EMAIL_DOMAINS, or STAFF_EMAIL_DOMAINS with the
+ * client portal on) or a workspace invite make it staff; a canvas invite alone makes it a
+ * client (server/clients.ts). Without it, anyone the domain rule lets in is staff, and a
+ * canvas invite still makes a client. The client portal is always invite only.
  */
 async function newAccountKind(email: string): Promise<{ client: boolean; name?: string }> {
   const lowered = email.toLowerCase()
@@ -492,7 +507,7 @@ async function newAccountKind(email: string): Promise<{ client: boolean; name?: 
   const invite = await hasOpenInvite(lowered)
   if (invite) return { client: true, ...(invite.name ? { name: invite.name } : {}) }
   /* said before the domain rule, whose message would name the team's domains to a stranger */
-  if (env.SIGNUP_INVITE_ONLY)
+  if (env.SIGNUP_INVITE_ONLY || clientPortalOn())
     throw new APIError('BAD_REQUEST', {
       code: 'SIGNUP_INVITE_ONLY',
       message: `You need an invite to sign in. Ask ${BRAND.company} for access.`,
@@ -545,6 +560,9 @@ function buildAuth() {
   const github = loadGithubConfig()
   const apple = loadAppleConfig()
   const ipAddressConfig = loadIpAddressConfig()
+  /* with the client portal on, staff prove their address through Microsoft
+     or SSO once either is set up (server/clientPortalAuth.ts) */
+  const staffProviderReady = microsoft !== null || oidc !== null
   /* BETTER_AUTH_SECRET and BETTER_AUTH_URL are required in production; a
      missing one fails at boot in server/env.ts */
   const prod = env.isProduction
@@ -687,6 +705,9 @@ function buildAuth() {
     user: {
       /* set by the create hook alone (newAccountKind), never by a request */
       additionalFields: { client: { type: 'boolean', required: false, defaultValue: false, input: false } },
+      /* the client portal's gate on how an account is made, linked or signed in to by a
+         provider (server/clientPortalAuth.ts); allows everything with the portal off */
+      validateUserInfo: portalUserGate(staffProviderReady),
       /* the sign-in email of a verified account with a password: the current
          address approves, the new one verifies, guarded by emailChangeGuard
          below (server/emailChange.ts). Never updateEmailWithoutVerification. */
@@ -779,8 +800,12 @@ function buildAuth() {
        actually decides linking, as intended. */
     plugins: [
       ...mcpOAuthPlugins(),
-      /* password, domain and signed-in checks around changing the sign-in email */
-      emailChangeGuard({ allowedDomains: SIGNUP_EMAIL_DOMAINS }),
+      /* password, domain and signed-in checks around changing the sign-in email; with the
+         client portal on, clientPortalGuard keeps staff on the staff domains and clients off
+         them in place of one list for everyone */
+      emailChangeGuard({ allowedDomains: clientPortalOn() ? [] : SIGNUP_EMAIL_DOMAINS }),
+      /* the client portal's early refusals: staff by password or code, other providers */
+      clientPortalGuard(staffProviderReady),
       admin({ impersonationSessionDuration: 15 * 60 }),
       /* oneTimeToken: how a Google / Microsoft / SSO sign-in finished in the
          system browser reaches the desktop app (src/lib/desktopAuth.ts). The

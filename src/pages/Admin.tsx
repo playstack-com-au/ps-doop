@@ -12,7 +12,9 @@ import {
 import { navigate } from '../App'
 import { timeAgo } from '../lib/time'
 import { RailFooter, railLayout } from '../components/AppRail'
+import { ClientsAdmin } from '../components/ClientsAdmin'
 import {
+  BriefcaseIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   GridIcon,
@@ -64,7 +66,7 @@ const LINK_TITLE = {
   edit: 'admin.linkAccessEdit',
 } as const satisfies Record<SharedAccess, PlainMessageKey>
 
-type Tab = 'canvases' | 'users' | 'feedback' | 'signin'
+type Tab = 'canvases' | 'users' | 'feedback' | 'signin' | 'clients'
 
 /* the header's search, for the tabs that are lists */
 const SEARCH_LABEL: Partial<Record<Tab, PlainMessageKey>> = {
@@ -83,12 +85,13 @@ const SEARCH_LABEL: Partial<Record<Tab, PlainMessageKey>> = {
  * Its own screen, like Settings: a rail of its panes and the way back,
  * rather than the app rail with the instance tacked on under everything else.
  */
-export function Admin() {
+export function Admin({ admin, staff }: { admin: boolean; staff: boolean }) {
   const t = useT()
   const [data, setData] = useState<{ total: number; canvases: AdminCanvas[] } | null>(null)
   const [users, setUsers] = useState<AdminUser[] | null>(null)
   const [stats, setStats] = useState<AdminStats | null>(null)
-  const [tab, setTab] = useState<Tab>('canvases')
+  /* studio staff who are not instance admins see Admin → Clients alone (server/clients.ts) */
+  const [tab, setTab] = useState<Tab>(admin ? 'canvases' : 'clients')
   /* the ban/unban awaiting "are you sure" — an in-app dialog, since
      window.confirm is a silent "cancel" in the desktop shell's webview */
   const [confirmBan, setConfirmBan] = useState<{ user: AdminUser; banned: boolean } | null>(null)
@@ -97,6 +100,7 @@ export function Admin() {
   const [denied, setDenied] = useState(false)
 
   useEffect(() => {
+    if (!admin) return
     adminApi
       .canvases()
       .then(setData)
@@ -109,7 +113,7 @@ export function Admin() {
       .users()
       .then(setUsers)
       .catch(() => {})
-  }, [])
+  }, [admin])
 
   async function viewAs(userId: string) {
     await adminApi.impersonate(userId)
@@ -128,7 +132,7 @@ export function Admin() {
     }
   }
 
-  if (denied) {
+  if (denied || (!admin && !staff)) {
     return (
       <div className="h-full overflow-y-auto [background:radial-gradient(circle,var(--dot)_1px,transparent_1px)_0_0/26px_26px,var(--paper)]">
         <div className="mx-auto max-w-[1060px] px-10 pt-[72px] pb-[120px]">
@@ -168,39 +172,51 @@ export function Admin() {
         <nav className="flex flex-col gap-0.5">
           <DashNavItem
             density="rail"
-            icon={<GridIcon size="rail" />}
-            count={stats?.canvases ?? ''}
-            active={tab === 'canvases'}
-            onClick={() => setTab('canvases')}
+            icon={<BriefcaseIcon size="rail" />}
+            active={tab === 'clients'}
+            onClick={() => setTab('clients')}
           >
-            {t('admin.canvases')}
+            {t('clients.nav')}
           </DashNavItem>
-          <DashNavItem
-            density="rail"
-            icon={<UsersIcon size="rail" />}
-            count={stats?.users ?? ''}
-            active={tab === 'users'}
-            onClick={() => setTab('users')}
-          >
-            {t('admin.accounts')}
-          </DashNavItem>
-          <DashNavItem
-            density="rail"
-            icon={<MessageSquareIcon size="rail" />}
-            count={stats?.agentFeedback ?? ''}
-            active={tab === 'feedback'}
-            onClick={() => setTab('feedback')}
-          >
-            {t('admin.feedbackNav')}
-          </DashNavItem>
-          <DashNavItem
-            density="rail"
-            icon={<LockIcon size="rail" />}
-            active={tab === 'signin'}
-            onClick={() => setTab('signin')}
-          >
-            {t('admin.signInNav')}
-          </DashNavItem>
+          {admin && (
+            <>
+              <DashNavItem
+                density="rail"
+                icon={<GridIcon size="rail" />}
+                count={stats?.canvases ?? ''}
+                active={tab === 'canvases'}
+                onClick={() => setTab('canvases')}
+              >
+                {t('admin.canvases')}
+              </DashNavItem>
+              <DashNavItem
+                density="rail"
+                icon={<UsersIcon size="rail" />}
+                count={stats?.users ?? ''}
+                active={tab === 'users'}
+                onClick={() => setTab('users')}
+              >
+                {t('admin.accounts')}
+              </DashNavItem>
+              <DashNavItem
+                density="rail"
+                icon={<MessageSquareIcon size="rail" />}
+                count={stats?.agentFeedback ?? ''}
+                active={tab === 'feedback'}
+                onClick={() => setTab('feedback')}
+              >
+                {t('admin.feedbackNav')}
+              </DashNavItem>
+              <DashNavItem
+                density="rail"
+                icon={<LockIcon size="rail" />}
+                active={tab === 'signin'}
+                onClick={() => setTab('signin')}
+              >
+                {t('admin.signInNav')}
+              </DashNavItem>
+            </>
+          )}
         </nav>
         <RailFooter />
       </DashSidebar>
@@ -234,37 +250,48 @@ export function Admin() {
           <div className="flex items-start gap-4 md:items-end">
             <div>
               <DashTitle>
-                {t('admin.title')}
+                {admin ? t('admin.title') : t('clients.title')}
                 <em className="not-italic text-brand-ink">.</em>
               </DashTitle>
-              <DashSubtitle>
-                {stats
-                  ? `${t('admin.accountCount', { count: stats.users })} · ${t('admin.canvasCount', {
-                      count: stats.canvases,
-                    })} · ${t('admin.frameCount', { count: stats.frames })}`
-                  : '…'}
-              </DashSubtitle>
+              {admin && (
+                <DashSubtitle>
+                  {stats
+                    ? `${t('admin.accountCount', { count: stats.users })} · ${t('admin.canvasCount', {
+                        count: stats.canvases,
+                      })} · ${t('admin.frameCount', { count: stats.frames })}`
+                    : '…'}
+                </DashSubtitle>
+              )}
             </div>
           </div>
 
           <Tabs value={tab} onValueChange={(next) => setTab(next as Tab)} className="mt-4 flex md:hidden">
             <TabsList variant="card">
-              <TabsTrigger value="canvases">
-                <GridIcon size="rail" /> {t('admin.canvasesTab', { count: stats?.canvases ?? '…' })}
+              <TabsTrigger value="clients">
+                <BriefcaseIcon size="rail" /> {t('clients.tab')}
               </TabsTrigger>
-              <TabsTrigger value="users">
-                <UsersIcon size="rail" /> {t('admin.accountsTab', { count: stats?.users ?? '…' })}
-              </TabsTrigger>
-              <TabsTrigger value="feedback">
-                <MessageSquareIcon size="rail" /> {t('admin.feedbackTab', { count: stats?.agentFeedback ?? '…' })}
-              </TabsTrigger>
-              <TabsTrigger value="signin">
-                <LockIcon size="rail" /> {t('admin.signInTab')}
-              </TabsTrigger>
+              {admin && (
+                <>
+                  <TabsTrigger value="canvases">
+                    <GridIcon size="rail" /> {t('admin.canvasesTab', { count: stats?.canvases ?? '…' })}
+                  </TabsTrigger>
+                  <TabsTrigger value="users">
+                    <UsersIcon size="rail" /> {t('admin.accountsTab', { count: stats?.users ?? '…' })}
+                  </TabsTrigger>
+                  <TabsTrigger value="feedback">
+                    <MessageSquareIcon size="rail" /> {t('admin.feedbackTab', { count: stats?.agentFeedback ?? '…' })}
+                  </TabsTrigger>
+                  <TabsTrigger value="signin">
+                    <LockIcon size="rail" /> {t('admin.signInTab')}
+                  </TabsTrigger>
+                </>
+              )}
             </TabsList>
           </Tabs>
 
-          {tab === 'canvases' ? (
+          {tab === 'clients' ? (
+            <ClientsAdmin />
+          ) : tab === 'canvases' ? (
             <>
               {data && data.total > data.canvases.length && (
                 <div className="mt-[18px] flex flex-wrap items-center gap-2.5 text-label text-ink-faint">

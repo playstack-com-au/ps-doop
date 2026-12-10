@@ -291,6 +291,47 @@ export const canvasInvites = pgTable(
   ],
 )
 
+/** A client of the studio (server/clientCompanies.ts): a company whose people staff put on
+ *  the client's canvases. Only staff (STAFF_EMAIL_DOMAINS) make them, in Admin → Clients. */
+export const clients = pgTable('clients', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  createdBy: text('created_by').notNull(),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+})
+
+/** The canvases a client's people are put on. A canvas belongs to one client at most. */
+export const clientCanvases = pgTable(
+  'client_canvases',
+  {
+    clientId: text('client_id').notNull(),
+    canvasId: text('canvas_id').notNull(),
+    addedAt: bigint('added_at', { mode: 'number' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.clientId, t.canvasId] }), uniqueIndex('client_canvases_canvas_idx').on(t.canvasId)],
+)
+
+/** One person of a client, by email, with what they may do on the client's canvases. Their
+ *  access is a canvas invite per canvas (canvas_invites), which becomes a membership once an
+ *  account proves the address; this row is what Admin → Clients lists and re-invites from. */
+export const clientPeople = pgTable(
+  'client_people',
+  {
+    id: text('id').primaryKey(),
+    clientId: text('client_id').notNull(),
+    /** lowercased */
+    email: text('email').notNull(),
+    /** 'view' | 'comment' (shared/clients.ts CLIENT_ROLES) */
+    role: text('role').notNull(),
+    invitedBy: text('invited_by').notNull(),
+    invitedAt: bigint('invited_at', { mode: 'number' }).notNull(),
+  },
+  (t) => [
+    uniqueIndex('client_people_client_email_idx').on(t.clientId, t.email),
+    index('client_people_email_idx').on(t.email),
+  ],
+)
+
 /** A folder in a workspace (shared/folders.ts, server/folders.ts). Who may
  *  open the canvases in it is set on its top-level folder: `access` for the
  *  workspace's other members plus folder_grants; a subfolder follows its

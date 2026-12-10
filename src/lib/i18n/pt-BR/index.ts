@@ -27,6 +27,7 @@ import { actions } from './actions'
 import { plans } from './plans'
 import { folders } from './folders'
 import { client } from './client'
+import { clients } from './clients'
 
 export const ptBR: Catalog = {
   common,
@@ -57,4 +58,5 @@ export const ptBR: Catalog = {
   plans,
   folders,
   client,
+  clients,
 }

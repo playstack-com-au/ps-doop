@@ -1,6 +1,9 @@
 import { eq } from 'drizzle-orm'
 import { db } from './db/index.ts'
 import * as authSchema from './db/auth-schema.ts'
+import { env } from './env.ts'
+import { isAdmin } from './access.ts'
+import { isStaffEmail } from '../shared/clients.ts'
 
 /**
  * Client accounts: people invited to a canvas to review it. A client is an account, not a
@@ -30,3 +33,25 @@ export async function isClient(userId: string): Promise<boolean> {
 
 /** What a refused client is told, wherever it is refused. */
 export const CLIENT_REFUSAL = 'not available to client accounts'
+
+/* ---- the studio's client portal (shared/clients.ts) ---- */
+
+const STAFF_DOMAINS = env.STAFF_EMAIL_DOMAINS.map((d) => d.toLowerCase().replace(/^@/, '')).filter(Boolean)
+
+/** Is the client portal on (STAFF_EMAIL_DOMAINS set)? Off, Admin → Clients is an instance
+ *  admin's tool and sign-in is upstream's. */
+export function clientPortalOn(): boolean {
+  return STAFF_DOMAINS.length > 0
+}
+
+export function staffDomains(): readonly string[] {
+  return STAFF_DOMAINS
+}
+
+/** Staff, who keep the list of clients: an instance admin, or (portal on) a team account on a
+ *  staff domain. A client account is never staff, whatever its address. */
+export function isStaff(user: { email?: string | null; role?: string | null; client?: boolean | null } | undefined) {
+  if (!user) return false
+  if (isAdmin(user)) return true
+  return clientPortalOn() && !user.client && !!user.email && isStaffEmail(user.email, STAFF_DOMAINS)
+}

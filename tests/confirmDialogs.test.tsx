@@ -174,7 +174,7 @@ it('removes a webhook only after the dialog is confirmed', async () => {
 
 it('bans and unbans accounts from /admin only after the dialog is confirmed', async () => {
   mocks.adminUsers.mockResolvedValue([user('u1', 'Ada', false), user('u2', 'Grace', true)])
-  await mount(<Admin />)
+  await mount(<Admin admin staff />)
   /* the rail item also renders its count, so match the label as a prefix */
   const accounts = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.startsWith('Accounts'))!
   await act(async () => accounts.click())

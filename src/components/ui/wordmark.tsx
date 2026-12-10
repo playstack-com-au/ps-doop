@@ -1,28 +1,16 @@
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
-import { BRAND } from '../../../shared/brand'
-import { Logo } from '../Logo'
+import { PlyMark } from '../Logo'
 
-/** Logo + the company name, the lockup used in headers, the auth card and the footer. */
-function Wordmark({
-  size = 'md',
-  className,
-  children = BRAND.company,
-  ...props
-}: React.ComponentProps<'span'> & { size?: 'sm' | 'md' }) {
+/** Playstack's name where a page names itself: the bare PLY mark in the text
+ *  colour, used in headers, the auth card and the footer. The brand has no
+ *  lockup of the mark beside words, so nothing is set next to it. */
+function Wordmark({ size = 'md', className, ...props }: React.ComponentProps<'span'> & { size?: 'sm' | 'md' }) {
   return (
-    <span
-      data-slot="wordmark"
-      className={cn(
-        'flex items-center gap-3 font-display font-extrabold tracking-[-0.01em]',
-        size === 'sm' ? 'gap-2 text-lead/4.5' : 'text-heading/5.5',
-        className,
-      )}
-      {...props}
-    >
-      <Logo className={size === 'sm' ? 'size-[26px]' : 'size-[30px]'} />
-      {children}
+    <span data-slot="wordmark" className={cn('flex items-center', className)} {...props}>
+      {/* at least 40px wide on screen (brand minimum): 18px tall is 56px wide */}
+      <PlyMark height={size === 'sm' ? 18 : 22} />
     </span>
   )
 }

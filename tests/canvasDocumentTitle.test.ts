@@ -19,13 +19,13 @@ it('tracks the loaded canvas, and restores the title when navigating away', () =
 
   try {
     render(canvas, 'one')
-    expect(document.title).toBe('Website — Doop')
+    expect(document.title).toBe('Website — Playstack')
     render({ ...canvas, name: 'Site' }, 'one')
-    expect(document.title).toBe('Site — Doop')
+    expect(document.title).toBe('Site — Playstack')
     render(canvas, 'two')
     expect(document.title).toBe(original)
     render({ id: 'two', name: 'Mobile' }, 'two')
-    expect(document.title).toBe('Mobile — Doop')
+    expect(document.title).toBe('Mobile — Playstack')
   } finally {
     act(() => root.unmount())
   }

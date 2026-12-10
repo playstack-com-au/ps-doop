@@ -12,7 +12,7 @@ import { canHideUi, hideUiHinted } from '../lib/hideUi'
 import { connect, disconnect, sendWs } from '../lib/ws'
 import { api, createCanvasBeside } from '../lib/api'
 import { navigate } from '../App'
-import { DoopMark } from '../components/Logo'
+import { DoopMark, PlyMark } from '../components/Logo'
 import {
   BarDivider,
   BarPill,
@@ -920,11 +920,12 @@ export function CanvasPage({
                 <Button
                   variant="bare"
                   size="icon-sm"
-                  className={barPillIconBtn}
+                  /* the studio's mark, at the brand's 40px minimum width */
+                  className={cn(barPillIconBtn, 'w-auto px-1.5 text-ink')}
                   aria-label={t('actions.mainMenu')}
                   title={t('actions.mainMenu')}
                 >
-                  <DoopMark size={14} />
+                  <PlyMark height={13} />
                 </Button>
               }
             />

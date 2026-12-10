@@ -104,6 +104,7 @@ import { PAGE_STATES, isPageState } from '../shared/pageStatus.ts'
 import { auth, initAuth, syncAdmins, getUserName, loginProvidersConfig } from './auth.ts'
 import { getInstanceSettings, hydrateInstanceSettings, loginPolicy } from './instanceSettings.ts'
 import { adminRouter } from './admin.ts'
+import { clientsRouter } from './clientRoutes.ts'
 import { communityRouter, parseListing, publishableFrames } from './community.ts'
 import { automationsRouter, startScheduler } from './automations.ts'
 import { startMcpTokenPrune } from './mcpTokens.ts'
@@ -191,7 +192,7 @@ import * as published from './published.ts'
 import * as draftStore from './drafts.ts'
 import * as board from './clientBoard.ts'
 import { clientGate } from './clientGate.ts'
-import { CLIENT_REFUSAL } from './clients.ts'
+import { CLIENT_REFUSAL, isStaff } from './clients.ts'
 import { BRAND } from '../shared/brand.ts'
 import * as userEvents from './userEvents.ts'
 import type {
@@ -1797,6 +1798,8 @@ app.get('/api/me', async (req, res) => {
     email,
     image: avatarUrl(image),
     admin: isAdmin(req.user),
+    /* the client portal (server/clients.ts): staff keep Admin → Clients */
+    staff: isStaff(req.user),
     /* a client account: its pages list for a home, no canvases of its own, no settings */
     client: req.user!.client === true,
     /* 'team' while a member of a live paid workspace — the account menu's plan line */
@@ -2025,6 +2028,8 @@ app.get('/api/canvases/:id/skills', async (req, res) => {
   } satisfies CanvasSkills)
 })
 app.use('/api/admin', adminRouter)
+/* Admin → Clients: staff only (server/clientRoutes.ts); clientGate keeps client accounts out */
+app.use('/api/clients', clientsRouter)
 app.use('/api/community', communityRouter)
 app.use('/api/automations', automationsRouter)
 app.use('/api/integrations', integrationsRouter)

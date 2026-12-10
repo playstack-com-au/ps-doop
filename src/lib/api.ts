@@ -56,6 +56,7 @@ import type {
 import type { Automation, AutomationRun, AutomationTrigger, Schedule, Step } from '../../shared/automations'
 import type { BillingInterval, Plan } from '../../shared/billing'
 import type { CanvasRole, LinkAccess } from '../../shared/canvasRole'
+import type { ClientSummary } from '../../shared/clients'
 import type { CommentAnchorInput } from '../../shared/comments'
 import type {
   ComponentCode,
@@ -1305,6 +1306,58 @@ export interface AdminWorkspace {
 
 /** Instance-admin surface. Every route 404s for non-admins, so a failure here
  *  is indistinguishable from the feature not existing — which is the point. */
+/** A canvas Admin → Clients can put a client on; `clientId` when one holds it already. */
+export interface ClientCanvasChoice {
+  id: string
+  name: string
+  updatedAt: number
+  clientId?: string
+}
+
+/** Admin → Clients (server/clientRoutes.ts), staff only. Each write answers with the client as it is now. */
+export const clientsApi = {
+  list: () => req<{ clients: ClientSummary[]; emailInvites: boolean }>('/api/clients'),
+  canvases: () => req<{ canvases: ClientCanvasChoice[] }>('/api/clients/canvases'),
+  create: (name: string, canvasId?: string) =>
+    req<{ client: ClientSummary }>('/api/clients', { method: 'POST', body: JSON.stringify({ name, canvasId }) }),
+  rename: (id: string, name: string) =>
+    req<{ client: ClientSummary }>(`/api/clients/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name }),
+    }),
+  remove: (id: string) => req<{ ok: true }>(`/api/clients/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  attachCanvas: (id: string, canvasId: string) =>
+    req<{ client: ClientSummary }>(`/api/clients/${encodeURIComponent(id)}/canvases`, {
+      method: 'POST',
+      body: JSON.stringify({ canvasId }),
+    }),
+  detachCanvas: (id: string, canvasId: string) =>
+    req<{ client: ClientSummary }>(`/api/clients/${encodeURIComponent(id)}/canvases/${encodeURIComponent(canvasId)}`, {
+      method: 'DELETE',
+    }),
+  /** `emails` as pasted: commas, spaces or new lines between them */
+  addPeople: (id: string, emails: string, role: CanvasRole) =>
+    req<{ added: string[]; existing: string[]; emailed: boolean; client: ClientSummary }>(
+      `/api/clients/${encodeURIComponent(id)}/people`,
+      { method: 'POST', body: JSON.stringify({ emails, role }) },
+    ),
+  setRole: (id: string, personId: string, role: CanvasRole) =>
+    req<{ client: ClientSummary }>(`/api/clients/${encodeURIComponent(id)}/people/${encodeURIComponent(personId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    }),
+  removePerson: (id: string, personId: string) =>
+    req<{ client: ClientSummary }>(`/api/clients/${encodeURIComponent(id)}/people/${encodeURIComponent(personId)}`, {
+      method: 'DELETE',
+    }),
+  /** a fresh 30 days for someone not joined yet: their link, emailed where invites are */
+  reinvite: (id: string, personId: string) =>
+    req<{ url?: string; emailed: boolean; client: ClientSummary }>(
+      `/api/clients/${encodeURIComponent(id)}/people/${encodeURIComponent(personId)}/reinvite`,
+      { method: 'POST' },
+    ),
+}
+
 export const adminApi = {
   canvases: () => req<{ total: number; canvases: AdminCanvas[] }>('/api/admin/canvases'),
   instanceSettings: () => req<AdminInstanceSettings>('/api/admin/instance-settings'),

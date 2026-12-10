@@ -1961,6 +1961,26 @@ data-doop-webfonts>` for the roster families the frame names and does not load i
   instance out. Env keeps secrets and provider wiring only. Tests: `instanceSettings.test.ts`, the
   policy cases in `authFormBrowser.test.ts`.
 
+- Staff and Admin → Clients (Playstack; `shared/clients.ts`, `server/clients.ts`, `server/clientCompanies.ts`,
+  `server/clientPortalAuth.ts`, `server/clientRoutes.ts`, `src/components/ClientsAdmin.tsx`): on when
+  `STAFF_EMAIL_DOMAINS` is set, which then replaces `SIGNUP_EMAIL_DOMAINS` as the team's domains (that one is
+  ignored, and boot says so) and makes sign-up invite only whatever `SIGNUP_INVITE_ONLY` says. Staff (`isStaff`)
+  are instance admins and team accounts on a staff domain; client accounts are p7's (`user.client`, below).
+  Staff make a client in Admin → Clients (`/api/clients`, 404 to anyone but staff; `clientGate` keeps client
+  accounts out), put it on canvases (a canvas belongs to one client at most) and add its people by email at
+  `view` or `comment` (the default; a client never holds `edit`, `capClientRole`). Tables `clients`,
+  `client_canvases`, `client_people` (migration 0078). Each person holds a canvas invite to every canvas of
+  their client (`inviteToCanvas`): a membership at once for a proven address, else pending, and their row in
+  Admin → Clients carries the invite link to the first canvas to pass on (Copy invite link; Invite again
+  restarts the 30 days). Invites are emailed only where `NOTIFICATION_EMAILS` and a mailer are on. Changing a
+  role re-invites at the new role; removing a person, a canvas or the client deletes the invites and takes the
+  memberships away. How people sign in (`signInRefusal`, run by better-auth's `user.validateUserInfo` for
+  every account made, provider linked or provider sign-in, and by the `playstack-client-portal` plugin's
+  before hooks on password, code and provider routes): staff by Microsoft or OIDC once either is configured
+  (until then a password or a code), clients by an emailed code, a password or Microsoft, Google, GitHub and
+  Apple never (and hidden by `/api/oidc-config`). A client may not change their email to a staff address, nor
+  staff away from one (`emailChangeRefusal`). `/api/me` carries `staff`. Tests: `clients.test.ts`.
+
 - GitHub sign-in (`loadGithubConfig`, `fetchGithubIdentity` in `server/auth.ts`): on when
   `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are both set (an OAuth app, not the `GITHUB_APP_*`
   importer), reported as `github` by `GET /api/oidc-config`. The profile read is ours rather than

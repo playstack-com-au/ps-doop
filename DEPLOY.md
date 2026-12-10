@@ -31,7 +31,7 @@ variable in `.env.example` is optional.
 | `BETTER_AUTH_SECRET`      | A long random string: `openssl rand -hex 32`. Signs sessions and invite links; changing it signs everyone out and voids invites.     |
 | `SECRETS_ENCRYPTION_KEYS` | `k1:<key>`, where `<key>` is `openssl rand -base64 32`. Seals stored credentials. To rotate, put the new key first: `k2:new,k1:old`. |
 | `ADMIN_EMAILS`            | Comma-separated staff addresses that get the admin role, e.g. `christiaan@playstack.com.au`.                                         |
-| `SIGNUP_EMAIL_DOMAINS`    | `playstack.com.au`: staff on this domain may make an account. Anyone else needs an invite (sign-up is invite only in production).    |
+| `STAFF_EMAIL_DOMAINS`     | `playstack.com.au`: staff, who sign in with Microsoft and keep Admin → Clients. Anyone else needs an invite and is a client account. |
 
 ### Bucket (Cloudflare R2)
 
@@ -64,7 +64,13 @@ Optional: `FEEDBACK_EMAIL` (where the in-app Feedback button sends notes; unset 
 `NOTIFICATION_EMAILS=true` (the "shared with you" email and comment digests; off by default so
 clients hear from Playstack, not the app).
 
+`STAFF_EMAIL_DOMAINS` replaces `SIGNUP_EMAIL_DOMAINS`: while it is set, `SIGNUP_EMAIL_DOMAINS` is ignored (the
+server says so at boot), so leave it out. Sign-up is invite only whatever `SIGNUP_INVITE_ONLY` says.
+
 ### Google sign-in
+
+Not offered while `STAFF_EMAIL_DOMAINS` is set: the client portal signs in with Microsoft, an emailed code or a
+password, and a Google sign-in is refused. The rest of this section is for a server without the portal.
 
 In Google Cloud Console → APIs & Services → Credentials, make an OAuth client of type **Web
 application**, with the authorised redirect URI
@@ -96,6 +102,10 @@ In the Entra admin centre → App registrations → New registration:
 | `MICROSOFT_CLIENT_ID`     | Application (client) id.                                                 |
 | `MICROSOFT_CLIENT_SECRET` | The client secret's value.                                               |
 | `MICROSOFT_TENANT_ID`     | `common` (the default) so any tenant can sign in; a tenant id limits it. |
+
+Keep `common` with the client portal: clients sign in from their own tenants, and staff are told apart by their
+verified `playstack.com.au` address, not by tenant. Once Microsoft is set up, staff can no longer sign in with a
+password or a code.
 
 ### Proxy
 

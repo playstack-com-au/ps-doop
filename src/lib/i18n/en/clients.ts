@@ -1,0 +1,81 @@
+/** Admin → Clients (server/clientCompanies.ts): the studio's clients, the canvases
+ *  they review and the people of each, invited by email. */
+export const clients = {
+  nav: 'Clients',
+  tab: 'Clients',
+  title: 'Clients',
+  subtitle:
+    'Each client reviews the canvases you put it on. Its people view, click through the prototype and comment. They never edit or use AI.',
+  newClient: 'New client',
+  loading: 'Loading clients…',
+  loadFailed: "Clients couldn't be loaded.",
+  tryAgain: 'Try again',
+  emptyTitle: 'No clients yet',
+  emptyDescription: 'Make a client, put it on the canvas you are designing for it, then add its people by email.',
+  noMailer: "Invites aren't emailed from this server. Copy each new person's invite link and send it to them yourself.",
+  summary: '{canvases} · {people}',
+  canvasCount: { one: '{count} canvas', other: '{count} canvases' },
+  peopleCount: { one: '{count} person', other: '{count} people' },
+  actionsFor: 'Actions for {name}',
+  rename: 'Rename',
+  delete: 'Delete client',
+
+  /* new and rename */
+  newTitle: 'New client',
+  newLede: "A client is a company you're designing for. You can add its people next.",
+  name: 'Client name',
+  namePlaceholder: 'Acme Pty Ltd',
+  canvas: 'Canvas',
+  pickCanvas: 'Pick a canvas (optional)',
+  noCanvasChoice: 'None for now',
+  create: 'Create client',
+  renameTitle: 'Rename client',
+  save: 'Save',
+
+  /* canvases */
+  canvases: 'Canvases',
+  noCanvases: 'Not on a canvas yet.',
+  addCanvas: 'Add a canvas…',
+  open: 'Open',
+  removeCanvas: 'Take {name} away from this client',
+  heldByOther: 'held by {name}',
+
+  /* people */
+  people: 'People',
+  noPeople: 'No people yet.',
+  joined: 'Joined',
+  invited: 'Invited {when}, not joined yet',
+  pending: 'Invited',
+  newRole: 'What they can do',
+  roleView: 'Can view',
+  roleComment: 'Can comment',
+  roleEdit: 'Can edit',
+  roleFor: 'What {email} can do',
+  personActions: 'Actions for {email}',
+  copyLink: 'Copy invite link',
+  linkCopied: 'Invite link for {email} copied.',
+  reinvite: 'Invite again',
+  resent: 'Invite sent again to {email}.',
+  renewed: 'Invite for {email} renewed for 30 days. Link copied.',
+  renewedNotCopied: 'Invite for {email} renewed for 30 days. Copy its link from the menu.',
+  removePerson: 'Remove',
+  addPeople: 'Add people',
+  emailsLabel: 'Email addresses',
+  emailsPlaceholder: 'jane@acme.com, sam@acme.com',
+  emailsHint:
+    'Separate addresses with commas or new lines. Each person gets an invite link; opening it emails them a code to sign in.',
+  add: 'Add',
+  addedSome: { one: 'Added {count} person.', other: 'Added {count} people.' },
+  alreadyThere: { one: '{count} was already here.', other: '{count} were already here.' },
+
+  /* confirmations */
+  deleteTitle: 'Delete {name}?',
+  deleteDescription: "Its people lose access to its canvases. The canvases themselves aren't deleted.",
+  removePersonTitle: 'Remove {email}?',
+  removePersonDescription: "They lose access to this client's canvases.",
+  removeCanvasTitle: 'Take {name} away from {client}?',
+  removeCanvasDescription: "The client's people lose access to it.",
+  cancel: 'Cancel',
+
+  failed: 'That didn’t work. Try again.',
+} as const

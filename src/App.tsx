@@ -260,7 +260,7 @@ export function App() {
   ) : path === '/oauth/consent' ? (
     <OAuthConsent email={session.user.email} />
   ) : path.startsWith('/admin') ? (
-    <Admin />
+    <Admin admin={!!me?.admin} staff={!!me?.staff} />
   ) : path.startsWith('/settings') ? (
     <Settings />
   ) : path.startsWith('/community') ? (

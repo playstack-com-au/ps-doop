@@ -99,7 +99,7 @@ export function InvitePage({ token, signedInAs }: { token: string; signedInAs?: 
   async function sendCode() {
     setBusy(true)
     setFailed(false)
-    const sent = await sendSignInCode(invite.email)
+    const { sent } = await sendSignInCode(invite.email)
     setBusy(false)
     setFailed(!sent)
     setCodeSent(sent)

@@ -12,13 +12,20 @@ import { AuthCardText } from './ui/screen'
 /** How many wrong tries a code takes before it stops working (server/auth.ts `allowedAttempts`). */
 const TRIES = 3
 
-/** Sends `email` a 6-digit sign-in code. False when it could not be sent. */
-export async function sendSignInCode(email: string): Promise<boolean> {
+/** Refusals whose own words say what to do instead (server/clientPortalAuth.ts): a staff
+ *  address, which signs in with Microsoft. */
+const EXPLAINED = new Set(['STAFF_USE_MICROSOFT', 'SIGNUP_METHOD_NOT_ALLOWED'])
+
+/** Sends `email` a 6-digit sign-in code. `refusal` is the server's reason when it explains
+ *  what to do instead; any other failure is just not sent. */
+export async function sendSignInCode(email: string): Promise<{ sent: boolean; refusal?: string }> {
   try {
     const res = await authClient.emailOtp.sendVerificationOtp({ email, type: 'sign-in' })
-    return !res.error
+    if (!res.error) return { sent: true }
+    const said = res.error.message
+    return EXPLAINED.has(authErrorCode(res.error)) && said ? { sent: false, refusal: said } : { sent: false }
   } catch {
-    return false
+    return { sent: false }
   }
 }
 
@@ -69,7 +76,7 @@ export function CodeSignIn({ email, onSignedIn }: { email: string; onSignedIn: (
 
   async function sendAgain() {
     setBusy(true)
-    const sent = await sendSignInCode(email)
+    const { sent } = await sendSignInCode(email)
     setBusy(false)
     wrongTries.current = 0
     setCode('')

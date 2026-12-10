@@ -26,6 +26,7 @@ import { actions } from './actions'
 import { plans } from './plans'
 import { folders } from './folders'
 import { client } from './client'
+import { clients } from './clients'
 
 /** The source catalog, one namespace per area of the app. */
 export const en = {
@@ -57,4 +58,5 @@ export const en = {
   plans,
   folders,
   client,
+  clients,
 }

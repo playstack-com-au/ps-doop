@@ -9,6 +9,9 @@ export interface Me {
   image?: string
   /** instance admin: renders the /admin entry point */
   admin: boolean
+  /** studio staff (server/clients.ts): an admin, or a team account on a staff domain;
+   *  renders Admin → Clients */
+  staff?: boolean
   /** a client account: invited to review canvases, with no canvases, settings or agents of its own */
   client?: boolean
   /** 'team' while a member of a live paid workspace; the account menu's plan line */

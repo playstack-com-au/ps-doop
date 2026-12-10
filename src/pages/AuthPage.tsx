@@ -287,10 +287,10 @@ export function AuthPage({
     if (!email.trim()) return setError(t('client.emailCodeBody'))
     setError(null)
     setBusy(true)
-    const sent = await sendSignInCode(email.trim())
+    const { sent, refusal } = await sendSignInCode(email.trim())
     setBusy(false)
     if (sent) setCodeEmail(email.trim())
-    else setError(t('client.codeFailed'))
+    else setError(refusal ?? t('client.codeFailed'))
   }
 
   function switchMode(next: AuthMode) {

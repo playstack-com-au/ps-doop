@@ -299,3 +299,27 @@ that phase's pull request.
 15. Left for later: the board appearing after Home has drawn (it pushes the prompt down), rows as links for
     opening in a new tab, an exit motion for a sent card, and the account id on the automatic "approved to
     in progress" event, which the store does not have where that change is made.
+
+### Staff and Admin → Clients (merged onto p7)
+
+1. `STAFF_EMAIL_DOMAINS` replaces `SIGNUP_EMAIL_DOMAINS`. On p7 a `SIGNUP_EMAIL_DOMAINS` domain already made
+   an account staff; with `STAFF_EMAIL_DOMAINS` set, that list is its value and `SIGNUP_EMAIL_DOMAINS` is
+   ignored, with a line at boot when both are set. Unset, everything is p7's.
+2. With `STAFF_EMAIL_DOMAINS` set, sign-up is invite only even where `SIGNUP_INVITE_ONLY` is off, so a
+   development server with the portal behaves like production.
+3. Staff are instance admins and team accounts on a staff domain. A client account is never staff, whatever
+   its address, since `user.client` is decided once when the account is made.
+4. Admin → Clients is built on p7's canvas invites rather than its own membership writes: each person of a
+   client holds an invite to each of the client's canvases. Their row shows the invite link to the first
+   canvas; the invite page signs them in with a code and takes up every open invite of the address.
+5. Client people get `view` or `comment`. `edit` is not offered, since p7 caps client accounts at comment.
+6. Invites are not emailed unless `NOTIFICATION_EMAILS` is on (off in production), as with p7's own invites.
+   Staff copy the link from the person's menu. "Invite again" restarts the 30 days and copies the link.
+7. Staff sign in with Microsoft, or OIDC, once either is configured; a password or a code is refused for a
+   staff address then. Until one is configured, a password or a code works, so the studio is never locked
+   out. Clients sign in with a code, a password or Microsoft. Google, GitHub and Apple are refused for
+   everyone and not offered.
+8. `MICROSOFT_TENANT_ID` stays `common`: clients sign in from their own tenants, and staff are told apart by
+   their verified address, not their tenant.
+9. A client cannot change their email to a staff address, and staff cannot change theirs away from one.
+10. The PLY mark is the app's logo, favicon and wordmark. p7's P with its dot stays as the agent's glyph.

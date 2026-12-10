@@ -130,8 +130,13 @@ const schema = {
   AUTH_TRUSTED_PROXIES: list({ default: [] }),
   SIGNUP_EMAIL_DOMAINS: list({ default: [] }),
   /* only an invited address may make an account: a canvas or workspace invite, ADMIN_EMAILS,
-     or a SIGNUP_EMAIL_DOMAINS domain. Off outside production, so `bun run dev` stays open. */
+     or a team domain. Off outside production, so `bun run dev` stays open. The client portal
+     (STAFF_EMAIL_DOMAINS) keeps it on everywhere. */
   SIGNUP_INVITE_ONLY: bool({ default: true, devDefault: false }),
+  /* set = the studio's client portal (server/clients.ts): these domains are staff, who sign in
+     with Microsoft or SSO and manage clients in Admin -> Clients. Replaces SIGNUP_EMAIL_DOMAINS,
+     which is ignored while this is set. */
+  STAFF_EMAIL_DOMAINS: list({ default: [] }),
   ADMIN_EMAILS: list({ default: [] }),
   REQUIRE_EMAIL_VERIFICATION: bool({ default: true }),
   OIDC_ISSUER: str({ default: undefined }),

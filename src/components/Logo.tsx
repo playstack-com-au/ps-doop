@@ -1,18 +1,57 @@
 import { cn } from '@/lib/utils'
 
-/** The placeholder mark: Playstack's P, a stem and bowl with a dot resting beside its
- *  foot, until the real logo lands in public/brand/. Drawn in the theme's ink and paper.
- *
- *  The tile is part of the mark, so every call site gets the same lockup
- *  without having to supply its own background. */
+/* Playstack's PLY mark (brand guide: Logo), the three letters as drawn on the
+   24-unit stroke, 97.65 units tall. Copied from the brand's own SVG; never
+   redrawn or set in type. */
+const PLY_VIEWBOX = { w: 305.2942, h: 97.6471 }
+const PLY_PATHS = [
+  'M0 0L86.6587 0A10.9884 10.9884 0 0 1 97.6471 10.9884L97.6471 48.3352A10.9884 10.9884 0 0 1 86.6587 59.3235L24.9768 59.3235A0.9768 0.9768 0 0 0 24 60.3003L24 97.6471L0 97.6471ZM24.9768 21A0.9768 0.9768 0 0 0 24 21.9768L24 37.3468A0.9768 0.9768 0 0 0 24.9768 38.3235L72.6703 38.3235A0.9768 0.9768 0 0 0 73.6471 37.3468L73.6471 21.9768A0.9768 0.9768 0 0 0 72.6703 21Z',
+  'M112.6471 0L136.6471 0L136.6471 75.6703A0.9768 0.9768 0 0 0 137.6239 76.6471L196.6471 76.6471L196.6471 97.6471L123.6355 97.6471A10.9884 10.9884 0 0 1 112.6471 86.6587Z',
+  'M207.6471 0L231.6471 0L231.6471 37.3468A0.9768 0.9768 0 0 0 232.6239 38.3235L280.3174 38.3235A0.9768 0.9768 0 0 0 281.2942 37.3468L281.2942 0L305.2942 0L305.2942 48.3352A10.9884 10.9884 0 0 1 294.3058 59.3235L269.4474 59.3235A0.9768 0.9768 0 0 0 268.4706 60.3003L268.4706 97.6471L244.4706 97.6471L244.4706 60.3003A0.9768 0.9768 0 0 0 243.4939 59.3235L218.6355 59.3235A10.9884 10.9884 0 0 1 207.6471 48.3352Z',
+]
+
+/* the square: light PLY on black at 62% of the width, the brand's profile
+   picture, so it reads the same as Playstack's own avatars */
+const TILE = 200
+const TILE_MARK_W = TILE * 0.62
+const TILE_SCALE = TILE_MARK_W / PLY_VIEWBOX.w
+const TILE_X = (TILE - TILE_MARK_W) / 2
+const TILE_Y = (TILE - PLY_VIEWBOX.h * TILE_SCALE) / 2
+
+/** Playstack's square: the PLY mark on its black tile, for the square slots
+ *  (the rail's home button, the canvas bar, the desktop tab strip). The tile is
+ *  part of the mark, so every call site gets the same lockup without having to
+ *  supply its own background. */
 export function Logo({ className = 'size-[30px]' }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 200 200" aria-hidden>
-      <rect width="200" height="200" rx="48" className="fill-ink" />
-      <g className="fill-paper">
-        <path d={P_GLYPH} />
-        <circle className="fill-brand" cx={DOT.cx} cy={DOT.cy} r={DOT.r} />
+    <svg className={className} viewBox={`0 0 ${TILE} ${TILE}`} aria-hidden>
+      <rect width={TILE} height={TILE} rx="48" fill="#0e0e0e" />
+      <g fill="#f1f0ee" transform={`translate(${TILE_X},${TILE_Y}) scale(${TILE_SCALE})`}>
+        {PLY_PATHS.map((d) => (
+          <path key={d} d={d} />
+        ))}
       </g>
+    </svg>
+  )
+}
+
+/** The bare PLY mark in the text colour (ink on paper, white on black, as the
+ *  brand allows), sized by its height in px. Never set beside words: the brand
+ *  has no lockup, so it stands alone wherever the name would go. */
+export function PlyMark({ height = 18, className }: { height?: number; className?: string }) {
+  return (
+    <svg
+      className={cn('block flex-none', className)}
+      /* inline so Button's descendant-svg rule (16px unless a size- class) cannot override it */
+      style={{ height, width: Math.round((height * PLY_VIEWBOX.w) / PLY_VIEWBOX.h) }}
+      viewBox={`0 0 ${PLY_VIEWBOX.w} ${PLY_VIEWBOX.h}`}
+      fill="currentColor"
+      role="img"
+      aria-label="Playstack"
+    >
+      {PLY_PATHS.map((d) => (
+        <path key={d} d={d} />
+      ))}
     </svg>
   )
 }
@@ -26,8 +65,8 @@ const DOT = { cx: 128, cy: 150, r: 14 }
 const MARK_BOX = { x: 50, y: 32, w: 98, h: 137 }
 const HOP_HEADROOM = 12
 
-/** The bare mark, no tile: the glyph that stands for the built-in agent inline
- *  next to text (presence chips, cursor pills, activity rows). Inherits the
+/** The agent's glyph, no tile: Playstack's P with its dot, set inline next to
+ *  text (presence chips, cursor pills, activity rows). Inherits the
  *  text colour unless a fill is given. The viewBox crops to the mark itself
  *  so it sits on the text baseline like a letter.
  *

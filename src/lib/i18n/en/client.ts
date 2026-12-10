@@ -32,7 +32,7 @@ export const client = {
   switchAccount: 'Switch account',
   noAccessTitle: 'You don’t have access to this.',
   noAccessBody: 'Ask {company} for access. You’re signed in as {email}.',
-  backHome: 'Back to your designs',
+  backHome: 'Back to your pages',
 
   homeTitle: 'Your pages',
   homeEmpty: 'Nothing has been shared with you yet. {company} will email you when there is something to look at.',
@@ -64,6 +64,8 @@ export const client = {
   hintTouch: 'Tap a frame to leave a comment',
   hintDismiss: 'Got it',
   comments: 'Comments',
+  homeFailed: 'We could not load your pages. Check your connection and try again.',
+  tryAgain: 'Try again',
   noComments: 'No comments on this page yet. Click anything on the page to leave one.',
   commentOn: 'Comment on {name}',
   commentPlaceholder: 'What would you like to change?',

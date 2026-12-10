@@ -226,7 +226,7 @@ export function Stage({
   docked?: boolean
   hideTools?: boolean
   /** off where there is one tool and nothing to switch to (a client's review page): the
-   *  rail goes, the zoom pill stays */
+   *  rail goes, the zoom pill stays, and a press on the bare canvas pans (no canvas comments) */
   tools?: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -1039,6 +1039,8 @@ export function Stage({
     if (action === 'marquee') startMarquee(e)
     if (action === 'zoom') startZoom(e)
     if (action === 'comment-canvas') {
+      /* a client's stage takes comments on frames only: the bare canvas pans */
+      if (!tools) return startPan(e, isBackground)
       /* a finger that moves is a pan, a finger that lifts in place is a
          comment: the pan follows the movement, the comment checks the
          distance on release and only opens when there was none */

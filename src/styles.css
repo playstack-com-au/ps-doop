@@ -844,7 +844,6 @@ body[data-panel-resizing] * {
   }
 }
 
-/* the presence status line slipping in from below when it rotates */
 /* ---- the client's screens ----
    Their few motions, each short and one-shot: a row, card or pill rises in (`client-rise`,
    staggered by its caller's animation-delay), the comments panel slides in from its edge
@@ -885,6 +884,7 @@ body[data-panel-resizing] * {
   }
 }
 
+/* the presence status line slipping in from below when it rotates */
 @keyframes status-in {
   from {
     opacity: 0;

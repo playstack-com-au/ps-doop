@@ -256,3 +256,15 @@ that phase's pull request.
 9. Motion is three one-shot classes (`client-rise`, `client-slide`, `client-pop`) for rows, cards, the hint,
    toasts, the panel and a changed status tag. Under reduced motion each only fades.
 10. A client's answer to a page is said back in a toast; the team's own moves are not.
+11. A client is shown a page only once the team gave it a status or published something of it. A page with
+    neither (components, scratch) is the team's own, so "Not started" is something the team says, not a
+    default every internal page wears.
+12. On the client's stage a press on the bare canvas pans. Clients comment on frames, not on the space
+    between them; the server never accepted a client's canvas comment.
+13. A signed-in page now waits for `/api/me` before it draws, so a client never flashes the editor and staff
+    never flash the client's home. Staff see the blank sign-in ground for that one round trip.
+14. The hint goes on the person's own first comment, not on anyone's. The status bar shows only when there is
+    something to answer or a name and date to add; the header's tag says the rest.
+15. Left for later: an exit motion for the comments panel, 44px touch targets for the header controls and
+    pins, the editor's outline and size badge on a selected frame, and a comment list on the phone beyond
+    pins and linked threads.

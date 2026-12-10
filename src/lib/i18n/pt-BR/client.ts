@@ -35,7 +35,7 @@ export const client: Catalog['client'] = {
   switchAccount: 'Trocar de conta',
   noAccessTitle: 'Você não tem acesso a isto.',
   noAccessBody: 'Peça acesso para a {company}. Você entrou como {email}.',
-  backHome: 'Voltar para seus designs',
+  backHome: 'Voltar para suas páginas',
 
   homeTitle: 'Suas páginas',
   homeEmpty: 'Nada foi compartilhado com você ainda. A {company} avisa por e-mail quando houver algo para ver.',
@@ -67,6 +67,8 @@ export const client: Catalog['client'] = {
   hintTouch: 'Toque em um quadro para comentar',
   hintDismiss: 'Entendi',
   comments: 'Comentários',
+  homeFailed: 'Não foi possível carregar suas páginas. Verifique sua conexão e tente de novo.',
+  tryAgain: 'Tentar de novo',
   noComments: 'Ainda não há comentários nesta página. Clique em qualquer lugar da página para deixar um.',
   commentOn: 'Comentar em {name}',
   commentPlaceholder: 'O que você gostaria de mudar?',

@@ -38,11 +38,20 @@ const pageStateLabel = (state: PageState, t: Translate) => t(LABEL[state])
 
 /** Where a page stands, as the tag beside its name. Hover or focus says who put it there and
  *  when, with the client's note when changes were asked for. */
-export function PageStatusBadge({ page, className }: { page: CanvasPageInfo; className?: string }) {
+export function PageStatusBadge({
+  page,
+  className,
+  plain = false,
+}: {
+  page: CanvasPageInfo
+  className?: string
+  /** the tag alone, where it sits inside a row that is itself a button */
+  plain?: boolean
+}) {
   const t = useT()
   const { locale } = useLocale()
   const state = pageState(page)
-  const detail = page.status && statusDetail(page.status, t, locale)
+  const detail = !plain && page.status && statusDetail(page.status, t, locale)
   return (
     <Tooltip label={detail && [detail.line, detail.note].filter(Boolean).join(' ')}>
       <Badge tone={TONE[state]} className={className} data-page-status={state} tabIndex={detail ? 0 : undefined}>
@@ -76,6 +85,8 @@ export function PageStatusBar({ canvasId, docked = false }: { canvasId: string; 
   const state = pageState(page)
   const detail = statusDetail(page.status, t, locale)
   const answers = status.moves(page)
+  /* with nothing to answer and nothing to add, the page's badge has said it */
+  if (!detail && answers.length === 0) return null
   return (
     <div
       role="status"
@@ -84,13 +95,13 @@ export function PageStatusBar({ canvasId, docked = false }: { canvasId: string; 
         'flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-surface text-body text-ink',
         docked
           ? 'flex-none justify-between border-t border-line-soft px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))]'
-          : 'client-rise pointer-events-auto absolute bottom-3.5 left-1/2 z-30 max-w-[calc(100%-32px)] -translate-x-1/2 rounded-panel py-1.5 pr-1.5 pl-3.5 shadow-pop',
+          : 'client-rise pointer-events-auto absolute bottom-3.5 left-[calc((100%-var(--chrome-right,0px))/2)] z-30 max-w-[min(560px,calc(100%-var(--chrome-right,0px)-32px))] -translate-x-1/2 rounded-panel py-1.5 pr-1.5 pl-3.5 shadow-pop',
       )}
     >
       {detail ? (
         <span className="min-w-0 py-1">
           {detail.line}
-          {detail.note && <span className="block text-ink-soft">{detail.note}</span>}
+          {detail.note && <span className="line-clamp-2 text-ink-soft">{detail.note}</span>}
         </span>
       ) : (
         <span className="min-w-0 py-1">{pageStateLabel(state, t)}</span>

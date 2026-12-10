@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ElementComment, Frame } from '../../shared/types'
 import { FRAME_COMMENT_SELECTOR, commentPinPlace } from '../../shared/comments'
+import { readingOrder } from '../../shared/frameOrder'
 import { pageState } from '../../shared/pageStatus'
 import { colorFor } from '../../shared/types'
 import { ActivityPanel } from '../components/ActivityPanel'
@@ -11,6 +12,7 @@ import { Stage } from '../components/Stage'
 import { Button } from '../components/ui/button'
 import { ChevronLeftIcon, CommentIcon } from '../components/ui/icons'
 import { Pressable } from '../components/ui/pressable'
+import { Skeleton } from '../components/ui/skeleton'
 import { Sheet, SheetContent, SheetTitle } from '../components/ui/sheet'
 import { Textarea } from '../components/ui/textarea'
 import { Toast } from '../components/ui/toast'
@@ -21,9 +23,27 @@ import { navigate } from '../lib/navigate'
 import { usePageFramesIgnoringBoxes, usePageLoading } from '../lib/pages'
 import { followPageInUrl } from '../lib/pageUrl'
 import { useStore } from '../lib/store'
+import { cn } from '../lib/utils'
 import { connect, disconnect } from '../lib/ws'
 
 const HINT_SEEN = 'playstack:comment-hint-seen'
+/* storage may be blocked: then the hint shows each visit and is never remembered */
+function hintSeen(): boolean {
+  try {
+    return localStorage.getItem(HINT_SEEN) === '1'
+  } catch {
+    return false
+  }
+}
+function markHintSeen() {
+  try {
+    localStorage.setItem(HINT_SEEN, '1')
+  } catch {
+    /* not remembered */
+  }
+}
+const PILL = 'client-rise rounded-pill bg-surface text-body text-ink shadow-ring'
+const TOP_CENTRE = 'absolute top-3.5 left-[calc((100%-var(--chrome-right,0px))/2)] z-30 -translate-x-1/2'
 const PANEL_WIDTH = 280
 const EDGE = 14
 
@@ -33,7 +53,7 @@ const EDGE = 14
  * tools, layers, cursors or agents. On a phone the frames are a list to scroll, and a tap on
  * one leaves a comment there.
  */
-export function ClientReview({ canvasId, email }: { canvasId: string; email: string }) {
+export function ClientReview({ canvasId, email, name }: { canvasId: string; email: string; name: string }) {
   const t = useT()
   const isMobile = useIsMobile()
   const canvas = useStore((s) => s.canvas)
@@ -43,8 +63,9 @@ export function ClientReview({ canvasId, email }: { canvasId: string; email: str
   const loading = usePageLoading()
   const notice = useStore((s) => s.notice)
   const tool = useStore((s) => s.tool)
+  const frameIds = useMemo(() => new Set(frames.map((f) => f.id)), [frames])
   const openThreads = useStore(
-    (s) => s.comments.filter((c) => !c.parentId && !c.resolvedAt && frames.some((f) => f.id === c.frameId)).length,
+    (s) => s.comments.filter((c) => !c.parentId && !c.resolvedAt && !!c.frameId && frameIds.has(c.frameId)).length,
   )
   const [panel, setPanel] = useState(!isMobile)
 
@@ -68,7 +89,9 @@ export function ClientReview({ canvasId, email }: { canvasId: string; email: str
   if (canvasNotFound) return <NoAccess signedInAs={email} />
 
   const state = pageState(page)
-  const waiting = !!canvas && !loading && (state === 'not_started' || frames.length === 0)
+  const ready = !!canvas && !loading
+  const waiting = ready && (state === 'not_started' || frames.length === 0)
+  const inset = panel ? PANEL_WIDTH + EDGE * 2 : EDGE
 
   return (
     <div className="flex h-dvh flex-col bg-canvas">
@@ -81,7 +104,7 @@ export function ClientReview({ canvasId, email }: { canvasId: string; email: str
           <h1 className="truncate text-copy font-medium text-ink">{page?.name ?? canvas?.name}</h1>
         </div>
         {page && <PageStatusBadge key={state} page={page} className="client-pop flex-none max-sm:hidden" />}
-        {!isMobile && !waiting && (
+        {!isMobile && ready && !waiting && (
           <Button size="bar" className="flex-none" aria-pressed={panel} onClick={() => setPanel(!panel)}>
             <CommentIcon size="rail" />
             {t('client.comments')}
@@ -96,17 +119,26 @@ export function ClientReview({ canvasId, email }: { canvasId: string; email: str
             {t('client.pageNotStarted')}
           </p>
         </div>
+      ) : isMobile && !ready ? (
+        <div className="flex flex-col gap-3 p-3" aria-hidden>
+          <Skeleton shape="card" />
+          <Skeleton shape="card" />
+        </div>
       ) : isMobile ? (
-        <FrameList frames={frames} updating={state === 'in_progress'} />
+        <FrameList frames={frames} updating={state === 'in_progress'} name={name} />
       ) : (
-        <div className="relative min-h-0 flex-1 overflow-hidden">
+        /* the zoom pill, the status bar and the pills above keep clear of the comments panel */
+        <div
+          className="relative min-h-0 flex-1 overflow-hidden"
+          style={{ '--chrome-right': `${inset}px` } as React.CSSProperties}
+        >
           <Stage
             onAddFrame={noAddFrame}
             tools={false}
-            insets={{ top: 48, right: panel ? PANEL_WIDTH + EDGE * 2 : 0, bottom: 64, left: 0 }}
+            insets={{ top: 48, right: panel ? inset : 0, bottom: 64, left: 0 }}
           />
-          {state === 'in_progress' && <Updating className="absolute top-3.5 left-1/2 z-30 -translate-x-1/2" />}
-          {state !== 'in_progress' && <CommentHint className="absolute top-3.5 left-1/2 z-30 -translate-x-1/2" />}
+          {ready && state === 'in_progress' && <Updating className={TOP_CENTRE} />}
+          {ready && state !== 'in_progress' && <CommentHint className={TOP_CENTRE} name={name} />}
           {/* once the canvas is here: before it, the role reads as an editor's */}
           {panel && canvas && (
             <ActivityPanel
@@ -133,39 +165,36 @@ const noAddFrame = () => {}
 function Updating({ className }: { className?: string }) {
   const t = useT()
   return (
-    <div
-      role="status"
-      className={`client-rise rounded-pill bg-surface px-3.5 py-2 text-body text-ink shadow-ring ${className ?? ''}`}
-    >
+    <div role="status" className={cn(PILL, 'px-3.5 py-2', className)}>
       {t('client.pageUpdating')}
     </div>
   )
 }
 
 /** "Click anything to leave a comment", once: gone for good when put away or after the
- *  first comment this browser leaves. */
-function CommentHint({ className, touch = false }: { className?: string; touch?: boolean }) {
+ *  first comment this person leaves. */
+function CommentHint({ className, touch = false, name }: { className?: string; touch?: boolean; name: string }) {
   const t = useT()
-  const [seen, setSeen] = useState(() => localStorage.getItem(HINT_SEEN) === '1')
-  const dismiss = () => {
-    localStorage.setItem(HINT_SEEN, '1')
-    setSeen(true)
-  }
-  /* a comment arriving while it shows is the lesson learnt */
+  const [seen, setSeen] = useState(hintSeen)
+  /* their own comment arriving while it shows is the lesson learnt; anyone else's is not */
   useEffect(
     () =>
       useStore.subscribe((s, prev) => {
-        if (prev.canvas && s.comments.length > prev.comments.length) dismiss()
+        if (s.comments === prev.comments) return
+        const known = new Set(prev.comments.map((c) => c.id))
+        if (!s.comments.some((c) => c.from === name && !known.has(c.id) && Date.now() - c.at < 60_000)) return
+        markHintSeen()
+        setSeen(true)
       }),
-    [],
+    [name],
   )
+  const dismiss = () => {
+    markHintSeen()
+    setSeen(true)
+  }
   if (seen) return null
   return (
-    <div
-      role="status"
-      data-comment-hint
-      className={`client-rise flex items-center gap-2 rounded-pill bg-surface py-1 pr-1 pl-3.5 text-body text-ink shadow-ring ${className ?? ''}`}
-    >
+    <div role="status" data-comment-hint className={cn(PILL, 'flex items-center gap-2 py-1 pr-1 pl-3.5', className)}>
       <CommentIcon size="rail" className="flex-none text-ink-soft" />
       <span className="whitespace-nowrap">{t(touch ? 'client.hintTouch' : 'client.hint')}</span>
       <Button size="sm" variant="bare" onClick={dismiss}>
@@ -177,14 +206,22 @@ function CommentHint({ className, touch = false }: { className?: string; touch?:
 
 /** The phone's page: its frames one under another, each a picture of the published version.
  *  A tap on a frame leaves a comment at that point; a tap on a pin opens its thread. */
-function FrameList({ frames, updating }: { frames: Frame[]; updating: boolean }) {
+function FrameList({ frames, updating, name }: { frames: Frame[]; updating: boolean; name: string }) {
   const t = useT()
   const comments = useStore((s) => s.comments)
+  const ordered = useMemo(() => readingOrder(frames), [frames])
   const [composing, setComposing] = useState<{ frame: Frame; x: number; y: number } | null>(null)
-  const [openThread, setOpenThread] = useState<string | null>(null)
+  /* a link from a reply email names its comment: its thread opens, its frame in view */
+  const [openThread, setOpenThread] = useState(() => new URLSearchParams(location.search).get('comment'))
+  const linked = comments.find((c) => c.id === openThread)
+  const rootId = linked?.parentId ?? openThread
+  const linkedFrame = comments.find((c) => c.id === rootId)?.frameId
+  useEffect(() => {
+    if (linkedFrame) document.querySelector(`[data-frame-item="${linkedFrame}"]`)?.scrollIntoView({ block: 'center' })
+  }, [linkedFrame])
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
-  const opened = comments.find((c) => c.id === openThread && !c.resolvedAt)
+  const opened = comments.find((c) => c.id === rootId && !c.resolvedAt)
   const thread = opened && [opened, ...comments.filter((c) => c.parentId === opened.id).sort((a, b) => a.at - b.at)]
 
   function send() {
@@ -201,7 +238,6 @@ function FrameList({ frames, updating }: { frames: Frame[]; updating: boolean })
       .then(() => {
         setComposing(null)
         setText('')
-        localStorage.setItem(HINT_SEEN, '1')
         useStore.getState().pushNotice(t('client.commentSent'))
       })
       .catch((err: unknown) => useStore.getState().pushNotice(errorMessage(err, t('client.commentFailed'))))
@@ -210,10 +246,15 @@ function FrameList({ frames, updating }: { frames: Frame[]; updating: boolean })
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-3 pb-6">
-      <div className="mb-3 flex justify-center">{updating ? <Updating /> : <CommentHint touch />}</div>
+      <div className="mb-3 flex justify-center">{updating ? <Updating /> : <CommentHint touch name={name} />}</div>
       <ol className="flex flex-col gap-6">
-        {frames.map((frame, index) => (
-          <li key={frame.id} className="client-rise" style={{ animationDelay: `${Math.min(index, 6) * 50}ms` }}>
+        {ordered.map((frame, index) => (
+          <li
+            key={frame.id}
+            data-frame-item={frame.id}
+            className="client-rise"
+            style={{ animationDelay: `${Math.min(index, 6) * 50}ms` }}
+          >
             <h2 className="mb-1.5 px-0.5 text-label font-medium text-ink-soft">{frame.name}</h2>
             <div className="relative overflow-hidden rounded-row bg-surface shadow-ring">
               <Pressable
@@ -221,15 +262,20 @@ function FrameList({ frames, updating }: { frames: Frame[]; updating: boolean })
                 aria-label={t('client.commentOn', { name: frame.name })}
                 onClick={(e) => {
                   const box = e.currentTarget.getBoundingClientRect()
+                  /* a press from the keyboard has no point: the comment goes to the middle */
+                  const at = (pointer: number, start: number, size: number, design: number) =>
+                    e.detail === 0
+                      ? Math.round(design / 2)
+                      : Math.round(Math.min(Math.max((pointer - start) / size, 0), 1) * design)
                   setComposing({
                     frame,
-                    x: Math.round(((e.clientX - box.left) / box.width) * frame.width),
-                    y: Math.round(((e.clientY - box.top) / box.height) * frame.height),
+                    x: at(e.clientX, box.left, box.width, frame.width),
+                    y: at(e.clientY, box.top, box.height, frame.height),
                   })
                 }}
               >
                 <img
-                  src={`/i/${frame.id}.png?v=${frame.snapshotId ?? frame.updatedAt}`}
+                  src={`/i/${frame.id}.png?scale=2&v=${frame.snapshotId ?? frame.updatedAt}`}
                   alt={frame.name}
                   loading={index > 1 ? 'lazy' : undefined}
                   className="block w-full"

@@ -115,6 +115,23 @@ describe('page status', () => {
     expect(page.previewFrameId).toBe(home)
   })
 
+  it("a page with no status and nothing published is the team's own: clients are not shown it", async () => {
+    const before = await json<{ pages: Page[] }>(staff.get(`/api/canvases/${canvasId}`))
+    const scratch = { id: 'scratch-page', name: 'Scratch' }
+    await json(
+      staff.put(`/api/canvases/${canvasId}/pages`, { pages: [...before.pages, scratch], expectedPages: before.pages }),
+    )
+    const names = async () => {
+      const [listed] = await json<{ pages: { name: string }[] }[]>(client.get('/api/canvases'))
+      const opened = await json<{ pages: { name: string }[] }>(client.get(`/api/canvases/${canvasId}`))
+      return [listed!.pages.map((p) => p.name), opened.pages.map((p) => p.name)]
+    }
+    for (const shown of await names()) expect(shown).not.toContain('Scratch')
+    /* said to be on its way, it is listed */
+    await json(staff.put(`/api/canvases/${canvasId}/pages/${scratch.id}/status`, { state: 'not_started' }))
+    for (const shown of await names()) expect(shown).toContain('Scratch')
+  })
+
   it('asking for changes needs a note or an open comment', async () => {
     const bare = await setStatus(client, { state: 'changes_requested' })
     expect(bare.status).toBe(400)

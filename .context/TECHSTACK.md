@@ -2109,7 +2109,9 @@ data-doop-webfonts>` for the roster families the frame names and does not load i
   published, shows a message in place of the stage; one in progress shows "Updating after your feedback". On a
   phone (`useIsMobile`) the page is `FrameList`: each frame's published picture (`/i/<id>.png`), a tap leaving
   a frame comment at that point, pins opening `CommentThread layout="inline"` in a sheet. Motion: `client-rise`,
-  `client-slide`, `client-pop` in `src/styles.css`, fade only under reduced motion.
+  `client-slide`, `client-pop` in `src/styles.css`, fade only under reduced motion. A client is shown
+  only the pages the team gave a status or published something of (`published.clientPages`), and a deleted
+  canvas reaches its clients (`toClients`). With `tools={false}` a press on the bare canvas pans.
 - Canvas access: `canvasRole` in `server/access.ts` gives owners, members and workspace members
   edit, and share-link visitors the link's level (`none` / `view` / `comment` / `edit`). REST,
   the WebSocket room and MCP gate reads, comments and writes on it separately; spec in

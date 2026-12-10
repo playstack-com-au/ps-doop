@@ -236,7 +236,7 @@ export function App() {
   if (!me) return <AuthScreen />
   if (me.client)
     return canvasId ? (
-      <ClientReview canvasId={canvasId} key={canvasId} email={session.user.email} />
+      <ClientReview canvasId={canvasId} key={canvasId} email={session.user.email} name={session.user.name} />
     ) : (
       <ClientHome email={session.user.email} />
     )

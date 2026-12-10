@@ -1987,6 +1987,9 @@ async function writeComment(c: ElementComment): Promise<void> {
     parentId: c.parentId ?? null,
     clientThread: c.clientThread ?? false,
     snapshotId: c.snapshotId ?? null,
+    state: c.state ?? null,
+    changedFrom: c.changedFrom ?? null,
+    changedTo: c.changedTo ?? null,
   }
   await db
     .insert(t.comments)
@@ -2011,6 +2014,9 @@ async function writeComment(c: ElementComment): Promise<void> {
         failureReason: row.failureReason,
         resolvedBy: row.resolvedBy,
         resolvedAt: row.resolvedAt,
+        state: row.state,
+        changedFrom: row.changedFrom,
+        changedTo: row.changedTo,
       },
     })
 }
@@ -2047,6 +2053,9 @@ function commentOf(row: typeof t.comments.$inferSelect): ElementComment {
     ...(row.parentId != null ? { parentId: row.parentId } : {}),
     ...(row.clientThread ? { clientThread: true } : {}),
     ...(row.snapshotId != null ? { snapshotId: row.snapshotId } : {}),
+    ...(row.state === 'working' || row.state === 'changed' ? { state: row.state } : {}),
+    ...(row.changedFrom != null ? { changedFrom: row.changedFrom } : {}),
+    ...(row.changedTo != null ? { changedTo: row.changedTo } : {}),
   }
 }
 

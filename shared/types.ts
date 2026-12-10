@@ -6,6 +6,7 @@ import type { ComponentDef, WireComponentDef } from './components.ts'
 import type { AgentRole } from './agents.ts'
 import type { DesignToken } from './designTokens.ts'
 import type { RunnerPick } from './agentRunner.ts'
+import type { PageStatus } from './pageStatus.ts'
 
 export interface Frame {
   id: string
@@ -140,6 +141,9 @@ export interface CanvasPageInfo {
    *  Set only through the flow-start route or MCP tool; page-list saves keep
    *  whatever the server already has. */
   startFrameId?: string
+  /** where the page stands with the client (shared/pageStatus.ts); unset is not started. Set
+   *  only through the status route or tool; page-list saves keep what the server has */
+  status?: PageStatus
   /** the page's own canvas colour (`#rrggbb`, shared/pageBackground.ts),
    *  shown in place of the viewer's theme paper. Set only through the
    *  background route or MCP tool; page-list saves keep it, as they keep
@@ -627,6 +631,12 @@ export interface ElementComment {
   clientThread?: boolean
   /** the published snapshot of its frame the comment was left on (server/published.ts) */
   snapshotId?: string
+  /** on the first comment of a client's thread, where it stands (shared/threadState.ts): unset is
+   *  received, `working` once someone took it up, `changed` once a fix for it was published */
+  state?: 'working' | 'changed'
+  /** with `changed`: the frame's published versions before and after the fix */
+  changedFrom?: string
+  changedTo?: string
 }
 
 /** how many of a canvas's newest activity lines its Activity tab shows */

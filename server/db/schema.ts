@@ -637,6 +637,11 @@ export const comments = pgTable(
     clientThread: boolean('client_thread').notNull().default(false),
     /* the published snapshot of its frame the comment was left on (published_frames.id) */
     snapshotId: text('snapshot_id'),
+    /** where a client's thread stands (shared/threadState.ts): 'working' | 'changed'; null = received */
+    state: text('state'),
+    /** for 'changed': the published versions of the frame before and after the fix */
+    changedFrom: text('changed_from'),
+    changedTo: text('changed_to'),
   },
   (t) => [index('comments_canvas_idx').on(t.canvasId)],
 )

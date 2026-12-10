@@ -100,6 +100,7 @@ import {
 import { AccessNotSaved, forgetPeopleAccess } from './accessReads.ts'
 import { firstCanvasOf } from './canvasRows.ts'
 import { isCanvasRole, isLinkAccess, roleAllows, type CanvasRole } from '../shared/canvasRole.ts'
+import { PAGE_STATES, isPageState } from '../shared/pageStatus.ts'
 import { auth, initAuth, syncAdmins, getUserName, loginProvidersConfig } from './auth.ts'
 import { getInstanceSettings, hydrateInstanceSettings, loginPolicy } from './instanceSettings.ts'
 import { adminRouter } from './admin.ts'
@@ -477,7 +478,7 @@ function toClients(canvasId: string, msg: ServerMessage) {
   else if (msg.type === 'canvas:pages')
     shown = {
       type: 'canvas:pages',
-      pages: msg.pages.map(({ id, name, background }) => ({ id, name, ...(background ? { background } : {}) })),
+      pages: msg.pages.map(published.clientPage),
       actor: PUBLISHER,
     }
   if (!shown) return
@@ -1698,6 +1699,7 @@ function loadFirst(
 const HTML_FREE_CANVAS_ROUTES: readonly [method: string, path: RegExp][] = [
   ['GET', /^\/(activity|agents|comments|fonts|members|component-libraries|components\/[^/]+\/revisions)$/],
   ['PUT', /^\/(thumbnail|guides\/[^/]+|pages\/[^/]+\/(background|flow-start))$/],
+  ['GET', /^\/published\/[^/]+$/],
   ['DELETE', /^\/guides\/[^/]+$/],
   /* a canvas comment is pinned to a page point; a copy reads its own page (store.duplicatePage) */
   ['POST', /^\/(comments|pages\/[^/]+\/duplicate)$/],
@@ -3170,6 +3172,34 @@ app.put('/api/canvases/:id/pages/:pageId/background', async (req, res) => {
   res.json(pages)
 })
 
+/* where a page stands with the client (shared/pageStatus.ts). The team sets the first three
+   states; anyone who may comment answers a page that is ready with changes requested or
+   approved, and may reopen an approved one. Ready for review publishes the page */
+app.put('/api/canvases/:id/pages/:pageId/status', async (req, res) => {
+  const canvas = await requireCanvas(req, res, req.params.id, 'comment')
+  if (!canvas) return
+  const { state, note, confirm } = (req.body ?? {}) as Record<string, unknown>
+  if (!isPageState(state)) return res.status(400).json({ error: `state must be one of ${PAGE_STATES.join(', ')}` })
+  const role = await canvasRole(req.user!.id, canvas)
+  try {
+    const pages = await actions.setPageStatus(
+      canvas.id,
+      req.params.pageId,
+      { state, note: typeof note === 'string' ? note : undefined, confirm: confirm === true },
+      { name: req.user!.name, userId: req.user!.id, canEdit: !!role && roleAllows(role, 'edit') },
+      userActor(req),
+    )
+    res.json(req.user!.client ? pages.map(published.clientPage) : pages)
+  } catch (error) {
+    if (!(error instanceof actions.PageStatusError)) throw error
+    res.status(error.status).json({
+      error: error.message,
+      ...(error.code ? { code: error.code } : {}),
+      ...(error.open ? { open: error.open } : {}),
+    })
+  }
+})
+
 /* the frame a page's prototype flow starts on; null clears it */
 app.put('/api/canvases/:id/pages/:pageId/flow-start', async (req, res) => {
   const canvas = await requireCanvas(req, res, req.params.id, 'edit')
@@ -4178,6 +4208,8 @@ app.post('/api/comments/:id/replies', async (req, res) => {
       actions.NO_MENTIONS,
     )
     if (!answer) return res.status(409).json({ error: 'thread resolved meanwhile' })
+    /* "Not quite": the client answered a change, so the thread is back with the team */
+    if (thread.root.state) await actions.setThreadState(thread.root.id, 'received')
     return res.json(published.clientComment(answer))
   }
   const mentions = await resolveCommentMentions(canvas, text, {
@@ -4215,6 +4247,20 @@ app.post('/api/comments/:id/resolve', async (req, res) => {
     return res.status(404).json({ error: 'comment not found' })
   const resolved = await actions.resolveComment(req.params.id, req.user!.name)
   res.json(req.user!.client && resolved ? published.clientComment(resolved) : resolved)
+})
+
+/* where a client's thread stands: received, or working on it (so a flow can set it when the
+   work is picked up). "Changed" is set by sending a draft, never here */
+app.put('/api/comments/:id/state', async (req, res) => {
+  const found = await actions.comment(req.params.id)
+  if (!found) return res.status(404).json({ error: 'comment not found' })
+  if (!(await requireCanvas(req, res, found.canvasId, 'edit'))) return
+  const state: unknown = req.body?.state
+  if (state !== 'received' && state !== 'working')
+    return res.status(400).json({ error: 'state must be received or working' })
+  const root = await actions.setThreadState(found.id, state)
+  if (!root) return res.status(409).json({ error: 'not a client thread, or it is closed' })
+  res.json(root)
 })
 
 /** Is this comment in a thread a client is shown: its root's mark decides. */
@@ -4262,12 +4308,14 @@ app.get('/api/canvases/:id/published/frames/:frameId', async (req, res) => {
   if (canvas) res.json(await published.frameSnapshots(canvas.id, req.params.frameId))
 })
 
-/* one published version, whole */
+/* one published version, whole. Open to whoever may comment: every published version is one
+   the client was shown, and a thread's before and after are two of them */
 app.get('/api/canvases/:id/published/:snapshotId', async (req, res) => {
-  const canvas = await requireCanvas(req, res, req.params.id, 'edit')
+  const canvas = await requireCanvas(req, res, req.params.id, 'comment')
   if (!canvas) return
   const version = await published.snapshot(req.params.snapshotId)
-  if (!version || version.canvasId !== canvas.id) return res.status(404).json({ error: 'version not found' })
+  if (!version || version.canvasId !== canvas.id || version.removed)
+    return res.status(404).json({ error: 'version not found' })
   res.json(version)
 })
 

@@ -24,6 +24,10 @@ export const CLIENT_ROUTES: ReadonlySet<string> = new Set([
   'POST /api/frames/:id/comments',
   'POST /api/comments/:id/replies',
   'POST /api/comments/:id/resolve',
+  /* answering a page (changes requested, approved, reopened), and the versions a thread's
+     before and after are: every published version is one they were shown */
+  'PUT /api/canvases/:id/pages/:id/status',
+  'GET /api/canvases/:id/published/:id',
   /* taking up an invite while signed in */
   'POST /api/invites/:id/accept',
 ])

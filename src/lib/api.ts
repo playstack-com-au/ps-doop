@@ -1101,6 +1101,9 @@ export const api = {
       body: JSON.stringify({ selector, ...(snippet ? { snippet } : {}) }),
     }),
   /** a comment pinned to a point on the canvas (world coordinates on a page) rather than to an element */
+  /* comments older than the ones the canvas opened with, newest first (the server pages) */
+  olderComments: (canvasId: string, before: number) =>
+    req<{ comments: ElementComment[]; more: boolean }>(`/api/canvases/${canvasId}/comments?before=${before}`),
   addCanvasComment: (
     canvasId: string,
     input: { pageId: string; x: number; y: number; text: string; mentions?: string[] },

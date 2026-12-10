@@ -1696,7 +1696,7 @@ function loadFirst(
 
 /** Canvas routes that read no frame HTML: only what is kept with the open canvas is loaded for them. */
 const HTML_FREE_CANVAS_ROUTES: readonly [method: string, path: RegExp][] = [
-  ['GET', /^\/(activity|agents|fonts|members|component-libraries|components\/[^/]+\/revisions)$/],
+  ['GET', /^\/(activity|agents|comments|fonts|members|component-libraries|components\/[^/]+\/revisions)$/],
   ['PUT', /^\/(thumbnail|guides\/[^/]+|pages\/[^/]+\/(background|flow-start))$/],
   ['DELETE', /^\/guides\/[^/]+$/],
   /* a canvas comment is pinned to a page point; a copy reads its own page (store.duplicatePage) */
@@ -4100,6 +4100,21 @@ app.post(
     res.json({ elementId: stamped.id, frameUpdatedAt: stamped.frame.updatedAt })
   }),
 )
+
+/* The canvas's comments older than the ones a join sends (the newest 100 and every open
+   thread): `?before=<at>` pages back through all of them, newest first, so no thread is ever
+   out of reach. `more` says another page follows. */
+app.get('/api/canvases/:id/comments', async (req, res) => {
+  const canvas = await requireCanvas(req, res, req.params.id, 'view')
+  if (!canvas) return
+  const before = Number(req.query.before)
+  if (!Number.isFinite(before) || before <= 0) return res.status(400).json({ error: 'before must be a time' })
+  const limit = Math.min(200, Math.max(1, Math.trunc(Number(req.query.limit)) || 50))
+  const client = !!req.user!.client
+  const page = await persist.readOlderComments(canvas.id, before, limit + 1, client)
+  const comments = page.slice(0, limit)
+  res.json({ comments: client ? comments.map(published.clientComment) : comments, more: page.length > limit })
+})
 
 /* a comment pinned to a point on the canvas (world coordinates on one of its
    pages) rather than to an element — metered exactly like an element comment */

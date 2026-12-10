@@ -20,6 +20,7 @@ export const CLIENT_ROUTES: ReadonlySet<string> = new Set([
      thread. Not a note on the bare canvas or moving a pin, which name places on the live
      canvas. The people list answers empty for a client */
   'GET /api/canvases/:id/people',
+  'GET /api/canvases/:id/comments',
   'POST /api/frames/:id/comments',
   'POST /api/comments/:id/replies',
   'POST /api/comments/:id/resolve',

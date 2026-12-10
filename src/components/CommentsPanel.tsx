@@ -62,7 +62,38 @@ export function CommentsPanel() {
       ) : (
         shown.map((thread) => <ThreadRow key={thread.root.id} thread={thread} />)
       )}
+      {filter === 'resolved' && <OlderComments />}
     </PanelBody>
+  )
+}
+
+/** The canvas opens with its newest comments and every open thread; the rest are read a page
+ *  at a time from here, so every thread ever left stays readable. Shown once a canvas has
+ *  enough comments for there to be older ones. */
+function OlderComments() {
+  const t = useT()
+  const canvasId = useStore((s) => s.canvas?.id)
+  const oldest = useStore((s) => s.comments.reduce((at, c) => Math.min(at, c.at), Infinity))
+  const enough = useStore((s) => s.comments.length >= 100)
+  const [state, setState] = useState<'idle' | 'loading' | 'done'>('idle')
+  if (!canvasId || !enough || state === 'done') return null
+  const load = () => {
+    setState('loading')
+    api
+      .olderComments(canvasId, oldest)
+      .then(({ comments, more }) => {
+        const { upsertComment } = useStore.getState()
+        for (const comment of comments) upsertComment(comment)
+        setState(more ? 'idle' : 'done')
+      })
+      .catch(() => setState('idle'))
+  }
+  return (
+    <div className="px-3 pt-2">
+      <Button size="sm" variant="ghost" className="w-full justify-center" disabled={state === 'loading'} onClick={load}>
+        {t(state === 'loading' ? 'stage.loadingOlder' : 'stage.loadOlder')}
+      </Button>
+    </div>
   )
 }
 

@@ -1602,7 +1602,10 @@ function postComment(
       ? { clientThread: true }
       : {}),
   }
-  prepend(commentLog, canvasId, comment)
+  /* never trimmed while the canvas is open: an open thread must not fall out of memory under
+     newer comments. An idle canvas gives its comments back, and reads them again as the newest
+     and every open thread (persist.readComments) */
+  prepend(commentLog, canvasId, comment, Infinity)
   stored.saveComment(comment)
   broadcast(canvasId, { type: 'comment', comment })
   const excerpt = clean.length > 80 ? clean.slice(0, 77) + '…' : clean

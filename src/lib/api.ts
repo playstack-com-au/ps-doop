@@ -802,6 +802,17 @@ export const api = {
       `/api/canvases/${canvasId}/pages/${encodeURIComponent(pageId)}/flow-start`,
       { method: 'PUT', body: JSON.stringify({ frameId }) },
     ),
+  /* where a page stands with the client (shared/pageStatus.ts); the server answers a refused
+     move with a `code`: OPEN_COMMENTS (with `open`), NOTE_REQUIRED, NOT_READY */
+  setPageStatus: (
+    canvasId: string,
+    pageId: string,
+    body: { state: import('../../shared/pageStatus').PageState; note?: string; confirm?: boolean },
+  ) =>
+    req<import('../../shared/types').CanvasPageInfo[]>(
+      `/api/canvases/${canvasId}/pages/${encodeURIComponent(pageId)}/status`,
+      { method: 'PUT', body: JSON.stringify(body) },
+    ),
   setPageBackground: (canvasId: string, pageId: string, color: string | null) =>
     req<import('../../shared/types').CanvasPageInfo[]>(
       `/api/canvases/${canvasId}/pages/${encodeURIComponent(pageId)}/background`,
@@ -1112,6 +1123,9 @@ export const api = {
   replyComment: (commentId: string, text: string, mentions: string[] = []) =>
     req(`/api/comments/${commentId}/replies`, { method: 'POST', body: JSON.stringify({ text, mentions }) }),
   resolveComment: (commentId: string) => req(`/api/comments/${commentId}/resolve`, { method: 'POST' }),
+  /* where a client's thread stands: the team marks one it has picked up */
+  setThreadState: (commentId: string, state: 'received' | 'working') =>
+    req(`/api/comments/${commentId}/state`, { method: 'PUT', body: JSON.stringify({ state }) }),
   /** who a comment on this canvas may @mention: owner, members, workspace members */
   canvasPeople: (canvasId: string) => req<CanvasPerson[]>(`/api/canvases/${canvasId}/people`),
   /** re-pin a thread (its root or any reply names it) where its pin was dropped */

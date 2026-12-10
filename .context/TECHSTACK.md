@@ -2084,6 +2084,22 @@ data-doop-webfonts>` for the roster families the frame names and does not load i
   `/api/canvases/:id/drafts` (`POST`, `GET`, `PATCH /:draftId`, `POST /:draftId/publish`, `DELETE /:draftId`) and
   `/api/canvases/:id/published` (`POST` a page or frames, `GET`, `/frames/:frameId`, `/:snapshotId`), edit role.
   Tests: `published.server.test.ts`.
+- Page status and thread states (`shared/pageStatus.ts`, `actions.setPageStatus` / `setThreadState`,
+  `src/components/PageStatus.tsx`): a page carries `status` (`not_started`, `in_progress`, `ready_for_review`,
+  `changes_requested`, `approved`, with who and when) in the canvas's pages JSON, kept across page-list saves.
+  `PUT /api/canvases/:id/pages/:pageId/status` (comment role): the team sets the first three, whoever may
+  comment answers a ready page (changes requested needs a note or an open client thread, 400 `NOTE_REQUIRED`;
+  approving with client threads open answers 409 `OPEN_COMMENTS` with `open` until sent with `confirm`) and
+  may reopen an approved one. Ready for review publishes the page; a design edit, a new frame or a deleted
+  one sets an approved page in progress (`store.pageEdited`). A client's thread carries `state` on its root
+  (`comments.state`, `changed_from`, `changed_to`, migration 0076): unset is received, `working` is set with
+  `PUT /api/comments/:id/state` (edit role), `changed` by `publishDraft` with the published versions before
+  and after; a client's reply sets it back to received, resolve closes it. The thread shows the state, a
+  Before / After switch (`showVersion`) and Looks good / Not quite. Comments past the newest 100 are paged
+  with `GET /api/canvases/:id/comments?before=&limit=`; a join sends every open thread. A pin whose element
+  is gone sits on its frame (`commentPinPlace`) and reads "This part changed". Tests:
+  `pageStatus.server.test.ts`, `commentsPaging.server.test.ts`, the `commentPinPlace` cases in
+  `commentMove.test.ts`.
 - Canvas access: `canvasRole` in `server/access.ts` gives owners, members and workspace members
   edit, and share-link visitors the link's level (`none` / `view` / `comment` / `edit`). REST,
   the WebSocket room and MCP gate reads, comments and writes on it separately; spec in

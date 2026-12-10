@@ -20,7 +20,16 @@ import {
   pagesPxAfterKey,
   usePagesPct,
 } from '../lib/pagesSplit'
-import { ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuItem } from './ui/context-menu'
+import {
+  ContextMenu,
+  ContextMenuTrigger,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSub,
+  ContextMenuSubTrigger,
+  ContextMenuSubContent,
+} from './ui/context-menu'
+import { PageStatusBadge, usePageStatusMoves } from './PageStatus'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 import { useT } from '@/lib/i18n'
 
@@ -37,6 +46,7 @@ export function PagesPanel({ canvasId }: { canvasId: string }) {
   const selectedIds = useStore((s) => s.selectedIds)
   /* view and comment links switch pages; they add, rename and move none */
   const readOnly = useStore((s) => !canEditOpenCanvas(s))
+  const status = usePageStatusMoves(canvasId)
   const [busy, setBusy] = useState(false)
   const [renaming, setRenaming] = useState<string | null>(null)
   const [name, setName] = useState('')
@@ -295,6 +305,7 @@ export function PagesPanel({ canvasId }: { canvasId: string }) {
                   {page.name}
                 </Pressable>
               )}
+              {page.status && renaming !== page.id && <PageStatusBadge page={page} className="flex-none" />}
             </div>
           </ContextMenuTrigger>
           <ContextMenuContent
@@ -314,6 +325,18 @@ export function PagesPanel({ canvasId }: { canvasId: string }) {
                   {t('panels.pagesDuplicate')}
                 </ContextMenuItem>
               </>
+            )}
+            {status.moves(page).length > 0 && (
+              <ContextMenuSub>
+                <ContextMenuSubTrigger>{t('client.pageStatus')}</ContextMenuSubTrigger>
+                <ContextMenuSubContent>
+                  {status.moves(page).map(({ state, label }) => (
+                    <ContextMenuItem key={state} onSelect={() => status.move(page.id, state)}>
+                      {label}
+                    </ContextMenuItem>
+                  ))}
+                </ContextMenuSubContent>
+              </ContextMenuSub>
             )}
             {/* the one entry a viewer has too: a link changes nothing */}
             <ContextMenuItem onSelect={() => void copyPageLink(canvas.id, page.id)}>
@@ -351,6 +374,7 @@ export function PagesPanel({ canvasId }: { canvasId: string }) {
         {!readOnly && addPage}
       </div>
       <div className={cn('min-h-0 overflow-y-auto px-2 pb-1', pagesPct === null && 'max-h-[30vh]')}>{list}</div>
+      {status.dialogs}
       {showMovePicker && (
         /* the canvas shortcuts listen on window: ⌫ would delete the frames
            being moved and typed letters would switch tools, so the picker's

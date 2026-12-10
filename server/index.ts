@@ -60,7 +60,7 @@ import { oauthProviderAuthServerMetadata, oauthProviderOpenIdConfigMetadata } fr
 import { WebSocketServer, WebSocket } from 'ws'
 import { GuideLimitError, PageLimitError, store, type HoldScope } from './store.ts'
 import { parseGuide } from '../shared/guides.ts'
-import { getImage } from './previews.ts'
+import { getImage, getPublishedImage } from './previews.ts'
 import { LayerNotFoundError, layerRefFromQuery, layerSelector } from './layerExport.ts'
 import * as actions from './actions.ts'
 import { captureFeature, captureTokenResults } from './featureEvents.ts'
@@ -186,6 +186,8 @@ import { clientMessageSchema } from '../shared/roomSchemas.ts'
 import { exportScaleSuffix, fitExportScale, fullFrameRenderScale, parseExportScale } from '../shared/exportScale.ts'
 import { emailShare } from './canvasShares.ts'
 import * as canvasInvites from './canvasInvites.ts'
+import * as published from './published.ts'
+import * as draftStore from './drafts.ts'
 import { clientGate } from './clientGate.ts'
 import { CLIENT_REFUSAL } from './clients.ts'
 import { BRAND } from '../shared/brand.ts'
@@ -237,6 +239,7 @@ const BUILD_ID = (() => {
 
 /* boot: connect the DB, hydrate memory, import pre-DB store.json once */
 await initDb()
+await published.loadPublishedCanvases()
 await backgrounds.initBackgrounds()
 initAuth()
 await syncAdmins() // ADMIN_EMAILS -> user.role, for accounts that already exist
@@ -449,6 +452,116 @@ const conns = new Map<WebSocket, Conn>()
 /** sockets whose join is still on its way */
 const joining = new WeakSet<WebSocket>()
 
+/* Client accounts (server/clients.ts) are in a room of their own. They are never in `conns`,
+   so nothing the room sends reaches them: not a frame, a cursor, a task or a token. What
+   they are sent is listed in `toClients`, and every frame of it is a published version
+   (server/published.ts). They send nothing to the room either. */
+interface ClientConn {
+  ws: WebSocket
+  canvasId: string
+  userId: string
+  /** the pages whose published frames it was sent with their HTML */
+  pages: Set<string>
+}
+const clientConns = new Map<WebSocket, ClientConn>()
+
+const PUBLISHER: Actor = actions.resolveActor({ name: BRAND.company, kind: 'user' })
+
+/** What a room message is to the clients on the canvas; nothing for most. */
+function toClients(canvasId: string, msg: ServerMessage) {
+  if (!clientConns.size) return
+  let shown: ServerMessage | undefined
+  if (msg.type === 'comment' && msg.comment.clientThread)
+    shown = { type: 'comment', comment: published.clientComment(msg.comment) }
+  else if (msg.type === 'canvas:renamed') shown = { type: 'canvas:renamed', name: msg.name, actor: PUBLISHER }
+  else if (msg.type === 'canvas:pages')
+    shown = {
+      type: 'canvas:pages',
+      pages: msg.pages.map(({ id, name, background }) => ({ id, name, ...(background ? { background } : {}) })),
+      actor: PUBLISHER,
+    }
+  if (!shown) return
+  for (const conn of clientConns.values()) if (conn.canvasId === canvasId) send(conn.ws, shown)
+}
+
+/* a publish, once stored: each client in the room gets the new versions, with their HTML
+   for the pages it has open */
+published.onPublished((canvasId, snapshots) => {
+  for (const conn of clientConns.values()) {
+    if (conn.canvasId !== canvasId) continue
+    for (const row of snapshots) {
+      if (row.removed) send(conn.ws, { type: 'frame:deleted', frameId: row.frameId, actor: PUBLISHER })
+      else {
+        const frame = published.snapshotFrame(row)
+        send(conn.ws, {
+          type: 'frame:updated',
+          frame: conn.pages.has(row.pageId) ? frame : frameMeta(frame),
+          actor: PUBLISHER,
+        })
+      }
+    }
+  }
+})
+
+/** The canvas's access changed: a client that lost it is closed, as a member's socket is. */
+async function recheckClients(canvasIds: readonly string[]) {
+  for (const conn of [...clientConns.values()]) {
+    if (!canvasIds.includes(conn.canvasId)) continue
+    const canvas = store.getCanvas(conn.canvasId)
+    const role = canvas && (await canvasRole(conn.userId, canvas).catch(() => null))
+    if (!role) conn.ws.close(4403, 'no access')
+  }
+}
+
+async function joinAsClient(
+  ws: WebSocket,
+  canvas: Canvas,
+  msg: { clientId: string; pageId?: unknown; frameId?: unknown },
+  userId: string,
+) {
+  const all = await published.published(canvas.id)
+  const pageId = joinPage(published.clientCanvas(canvas, all), msg)
+  const [{ snapshots }, comments] = await Promise.all([
+    published.publishedWithHtml(canvas.id, pageId),
+    actions.comments(canvas.id),
+  ])
+  if (ws.readyState !== WebSocket.OPEN) return
+  /* its access is read again after the awaits, as a member's is */
+  if (!(await canvasRole(userId, canvas))) return ws.close(4403, 'no access')
+  if (ws.readyState !== WebSocket.OPEN) return
+  clientConns.set(ws, { ws, canvasId: canvas.id, userId, pages: new Set([pageId]) })
+  send(ws, {
+    type: 'init',
+    canvas: published.clientCanvas(canvas, snapshots),
+    loadedPageIds: [pageId],
+    presences: [],
+    activity: [],
+    tasks: [],
+    feedback: [],
+    comments: published.clientComments(comments),
+    decisions: [],
+    proposals: [],
+    selfColor: colorFor(msg.clientId),
+    serverBuild: BUILD_ID,
+  })
+}
+
+/** `page:load` from a client: that page's published frames, whole. */
+async function sendPublishedPage(conn: ClientConn, pageId: string) {
+  try {
+    const { snapshots } = await published.publishedWithHtml(conn.canvasId, pageId)
+    conn.pages.add(pageId)
+    send(conn.ws, {
+      type: 'page:frames',
+      pageId,
+      frames: snapshots.filter((row) => row.pageId === pageId).map(published.snapshotFrame),
+    })
+  } catch (error) {
+    console.error('[room] could not read a published page', conn.canvasId, pageId, error)
+    send(conn.ws, { type: 'page:failed', pageId })
+  }
+}
+
 function room(canvasId: string): Conn[] {
   return [...conns.values()].filter((c) => c.canvasId === canvasId)
 }
@@ -501,6 +614,7 @@ function refreshRoomRoles(...canvasIds: string[]): Promise<void> {
       conn.recheck = seq
       if (!held.has(conn.ws)) held.set(conn.ws, [])
     }
+  void recheckClients(canvasIds)
   return recheckConnections(canvasIds, seq).catch((error: unknown) => {
     /* a role must not outlive a change it could not read: the connections rejoin, and their join
        reads their access again */
@@ -646,6 +760,7 @@ function broadcast(canvasId: string, msg: ServerMessage, excludeClientId?: strin
     const shown = c.userId ? msg : forGuest(msg)
     if (shown) send(c.ws, forPages(c, shown, composed))
   }
+  toClients(canvasId, msg)
   if (msg.type === 'tokens') restyleForLegacy(canvasId, { tokens: true }, msg.actor)
   if (msg.type === 'component') restyleForLegacy(canvasId, { componentId: msg.id }, msg.actor)
   if (msg.type === 'frame:deleted') for (const c of room(canvasId)) c.sent.delete(msg.frameId)
@@ -1052,13 +1167,28 @@ function sendRenderFailure(res: express.Response, error: unknown, fallback = 're
   return res.status(500).json({ error: error instanceof Error ? error.message : fallback })
 }
 
+/** May this request be drawn the canvas's live frames: a signed-in account that is not a
+ *  client and has a place on the canvas. */
+async function seesLiveFrames(req: express.Request, canvasId: string): Promise<boolean> {
+  const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) }).catch(() => null)
+  const canvas = store.getCanvas(canvasId)
+  if (!session || !canvas || (session.user as { client?: boolean }).client) return false
+  return !!(await canvasRole(session.user.id, canvas))
+}
+
 app.get('/i/:id.:ext', async (req, res) => {
   const { id, ext } = req.params as { id: string; ext: string }
   if (ext !== 'png' && ext !== 'jpg') return res.status(404).end()
   /* metadata only: a cached image needs no html, and a render reads the
      one frame's html when it starts (store.renderableFrame) */
-  const frame = store.getFrame(id)
-  if (!frame) return res.status(404).end()
+  const live = store.getFrame(id)
+  if (!live) return res.status(404).end()
+  /* on a canvas with published versions, the live frame is drawn only for the team: a client
+     account, or anyone signed out holding the frame's id, gets its published version */
+  const shown = published.hasPublished(live.canvasId) && !(await seesLiveFrames(req, live.canvasId))
+  const version = shown ? await published.publishedFrame(live.canvasId, id) : undefined
+  if (shown && !version?.html) return res.status(404).end()
+  const frame = version?.html ? published.renderableSnapshot({ ...version, html: version.html }) : live
 
   /* ?element=<data-doop-id> or ?selector=<css>: one layer, cut from the render */
   const layer = layerRefFromQuery(req.query)
@@ -1070,7 +1200,10 @@ app.get('/i/:id.:ext', async (req, res) => {
   const scale = layer || preview ? requested : fullFrameRenderScale(frame, requested)
   let result: Awaited<ReturnType<typeof getImage>>
   try {
-    result = await getImage(frame, {
+    const draw = version
+      ? (request: Parameters<typeof getImage>[1]) => getPublishedImage(frame, version.id, request)
+      : (request: Parameters<typeof getImage>[1]) => getImage(frame, request)
+    result = await draw({
       ext,
       scale,
       quality: Math.min(100, Math.max(1, Number(req.query.quality) || 90)),
@@ -1096,7 +1229,8 @@ app.get('/i/:id.:ext', async (req, res) => {
   const { buf } = result
 
   res.set('Content-Type', ext === 'jpg' ? 'image/jpeg' : 'image/png')
-  res.set('Cache-Control', 'public, max-age=60')
+  /* where the team and its clients are drawn different things, no shared cache keeps either */
+  res.set('Cache-Control', published.hasPublished(live.canvasId) ? 'private, max-age=60' : 'public, max-age=60')
   if (req.query.download !== undefined) {
     const safe = frame.name.replace(/[^\w\- ]+/g, '').trim() || 'frame'
     const part = layer ? ` ${'elementId' in layer ? layer.elementId : 'layer'}` : ''
@@ -2111,6 +2245,8 @@ app.get('/api/canvases/:id', async (req, res) => {
   if (!role) return res.status(403).json({ error: ROLE_DENIED.view })
   const c = store.getCanvas(req.params.id)
   if (!c) return res.status(404).json({ error: 'not found' })
+  /* a client account reads the published versions, never the canvas itself */
+  if (req.user!.client) return res.json(published.clientCanvas(c, await published.published(c.id)))
   res.json({ ...withWireComponents(c), role, approver, landingPageId: landingPageOf(c), team: teamOfCanvas(c) })
 })
 
@@ -2310,6 +2446,8 @@ app.get('/api/canvases/:id/members', async (req, res) => {
 app.get('/api/canvases/:id/people', async (req, res) => {
   const c = await requireCanvas(req, res, req.params.id, 'comment')
   if (!c) return
+  /* a client mentions nobody, and is not told who is on the team */
+  if (req.user!.client) return res.json([])
   mentionablePeople(c)
     .then((people) => res.json(people))
     .catch((err: unknown) => {
@@ -3875,6 +4013,21 @@ app.post(
     if (!frame) return
     const { selector, elementId, snippet, x, y, elementOrigin } = req.body ?? {}
     const text = String(req.body?.text ?? '').trim()
+    if (req.user!.client) {
+      /* a client comments on the version it was shown: the live frame is not read or
+         written for it, and no agent is called, whatever the text says */
+      const version = await published.publishedFrame(frame.canvasId, frame.id)
+      if (!version?.html) return res.status(404).json({ error: 'frame not found' })
+      const left = await actions.addElementComment(
+        frame.id,
+        { elementId, snippet, text, x, y, elementOrigin, mentions: actions.NO_MENTIONS },
+        req.user!.name,
+        req.user!.id,
+        { id: version.id, html: version.html },
+      )
+      if (!left) return res.status(404).json({ error: 'frame not found or empty text' })
+      return res.json(published.clientComment(left))
+    }
     const canvas = store.getCanvas(frame.canvasId)
     const mentions = canvas
       ? await resolveCommentMentions(canvas, text, { picked: req.body?.mentions })
@@ -3980,8 +4133,23 @@ app.post('/api/comments/:id/replies', async (req, res) => {
   if (!(await requireCanvas(req, res, found.canvasId, 'comment'))) return
   const text = String(req.body?.text ?? '').trim()
   const canvas = store.getCanvas(found.canvasId)
-  if (!text || !canvas || !(await actions.openThread(req.params.id))) {
+  const thread = await actions.openThread(req.params.id)
+  if (!text || !canvas || !thread) {
     return res.status(404).json({ error: 'thread resolved or empty text' })
+  }
+  if (req.user!.client) {
+    /* a client answers in the threads it is shown, and calls no agent */
+    if (!thread.root.clientThread) return res.status(404).json({ error: 'comment not found' })
+    const answer = await actions.replyToComment(
+      req.params.id,
+      text,
+      req.user!.name,
+      req.user!.id,
+      'user',
+      actions.NO_MENTIONS,
+    )
+    if (!answer) return res.status(409).json({ error: 'thread resolved meanwhile' })
+    return res.json(published.clientComment(answer))
   }
   const mentions = await resolveCommentMentions(canvas, text, {
     authorIds: threadAuthorIds(found),
@@ -4014,7 +4182,150 @@ app.post('/api/comments/:id/resolve', async (req, res) => {
   const found = await actions.comment(req.params.id)
   if (!found) return res.status(404).json({ error: 'comment not found' })
   if (!(await requireCanvas(req, res, found.canvasId, 'comment'))) return
-  res.json(await actions.resolveComment(req.params.id, req.user!.name))
+  if (req.user!.client && !(await clientThreadOf(found))) return res.status(404).json({ error: 'comment not found' })
+  const resolved = await actions.resolveComment(req.params.id, req.user!.name)
+  res.json(req.user!.client && resolved ? published.clientComment(resolved) : resolved)
+})
+
+/** Is this comment in a thread a client is shown: its root's mark decides. */
+async function clientThreadOf(comment: ElementComment): Promise<boolean> {
+  const root = comment.parentId ? await actions.comment(comment.parentId) : comment
+  return !!root?.clientThread
+}
+
+/* ------------------------------------------------------------------ */
+/* Published versions and drafts (server/published.ts, server/drafts.ts): what the team  */
+/* sends its clients. Every route here needs edit; a client account reaches none of them */
+/* (server/clientGate.ts).                                                              */
+/* ------------------------------------------------------------------ */
+
+const publisherOf = (req: express.Request) => ({ name: req.user!.name, userId: req.user!.id })
+
+/* publish a page (every frame on it) or the frames named */
+app.post('/api/canvases/:id/published', async (req, res) => {
+  const canvas = await requireCanvas(req, res, req.params.id, 'edit')
+  if (!canvas) return
+  const { pageId, frameIds } = req.body ?? {}
+  if (typeof pageId === 'string') {
+    const done = await published.publishPage(canvas.id, pageId, publisherOf(req))
+    if (!done) return res.status(404).json({ error: 'page not found' })
+    return res.json(publishAnswer(done))
+  }
+  if (!Array.isArray(frameIds) || !frameIds.length || frameIds.some((id) => typeof id !== 'string'))
+    return res.status(400).json({ error: 'pageId or frameIds required' })
+  res.json(publishAnswer(await published.publishFrames(canvas.id, frameIds.slice(0, 200), publisherOf(req))))
+})
+
+function publishAnswer({ publishId, snapshots, skipped }: Awaited<ReturnType<typeof published.publishFrames>>) {
+  return { publishId, frames: snapshots.map(({ html: _html, ...row }) => row), skipped }
+}
+
+/* what clients are shown now: each published frame's current version, without HTML */
+app.get('/api/canvases/:id/published', async (req, res) => {
+  const canvas = await requireCanvas(req, res, req.params.id, 'edit')
+  if (canvas) res.json(await published.published(canvas.id))
+})
+
+/* every version of a frame that was published, newest first, without HTML */
+app.get('/api/canvases/:id/published/frames/:frameId', async (req, res) => {
+  const canvas = await requireCanvas(req, res, req.params.id, 'edit')
+  if (canvas) res.json(await published.frameSnapshots(canvas.id, req.params.frameId))
+})
+
+/* one published version, whole */
+app.get('/api/canvases/:id/published/:snapshotId', async (req, res) => {
+  const canvas = await requireCanvas(req, res, req.params.id, 'edit')
+  if (!canvas) return
+  const version = await published.snapshot(req.params.snapshotId)
+  if (!version || version.canvasId !== canvas.id) return res.status(404).json({ error: 'version not found' })
+  res.json(version)
+})
+
+function draftRefusal(res: express.Response, error: unknown) {
+  if (!(error instanceof draftStore.DraftError)) throw error
+  res.status(error.status).json({ error: error.message })
+}
+
+function draftInput(body: unknown): { frameIds: string[]; reply: string; commentId?: string } | undefined {
+  const { frameIds, reply, commentId } = (body ?? {}) as Record<string, unknown>
+  if (frameIds !== undefined && (!Array.isArray(frameIds) || frameIds.some((id) => typeof id !== 'string')))
+    return undefined
+  if (reply !== undefined && typeof reply !== 'string') return undefined
+  if (commentId !== undefined && typeof commentId !== 'string') return undefined
+  return {
+    frameIds: (frameIds as string[] | undefined) ?? [],
+    reply: reply ?? '',
+    ...(commentId ? { commentId } : {}),
+  }
+}
+
+app.get('/api/canvases/:id/drafts', async (req, res) => {
+  const canvas = await requireCanvas(req, res, req.params.id, 'edit')
+  if (!canvas) return
+  const status = req.query.status
+  res.json(
+    await draftStore.drafts(
+      canvas.id,
+      status === 'open' || status === 'published' || status === 'rejected' ? status : undefined,
+    ),
+  )
+})
+
+app.post('/api/canvases/:id/drafts', async (req, res) => {
+  const canvas = await requireCanvas(req, res, req.params.id, 'edit')
+  if (!canvas) return
+  const input = draftInput(req.body)
+  if (!input) return res.status(400).json({ error: 'frameIds must be frame ids, reply and commentId text' })
+  await draftStore.saveDraft(canvas.id, input, req.user!.name).then(
+    (saved) => res.json(saved),
+    (error: unknown) => draftRefusal(res, error),
+  )
+})
+
+/** The canvas's draft a route names, once the caller may edit the canvas. */
+async function requireDraft(req: express.Request<{ id: string; draftId: string }>, res: express.Response) {
+  const canvas = await requireCanvas(req, res, req.params.id, 'edit')
+  if (!canvas) return null
+  const found = await draftStore.draft(req.params.draftId)
+  if (found?.canvasId === canvas.id) return found
+  res.status(404).json({ error: 'draft not found' })
+  return null
+}
+
+app.patch('/api/canvases/:id/drafts/:draftId', async (req, res) => {
+  const found = await requireDraft(req, res)
+  if (!found) return
+  const input = draftInput(req.body)
+  if (!input) return res.status(400).json({ error: 'frameIds must be frame ids and reply text' })
+  const { frameIds, reply } = (req.body ?? {}) as { frameIds?: unknown; reply?: unknown }
+  await draftStore
+    .editDraft(found.id, {
+      ...(frameIds !== undefined ? { frameIds: input.frameIds } : {}),
+      ...(reply !== undefined ? { reply: input.reply } : {}),
+    })
+    .then(
+      (saved) => res.json(saved),
+      (error: unknown) => draftRefusal(res, error),
+    )
+})
+
+/* Send and publish: the draft's frames go to the client, then its reply */
+app.post('/api/canvases/:id/drafts/:draftId/publish', async (req, res) => {
+  const found = await requireDraft(req, res)
+  if (!found) return
+  await draftStore.publishDraft(found.id, publisherOf(req)).then(
+    (sent) => res.json(sent),
+    (error: unknown) => draftRefusal(res, error),
+  )
+})
+
+app.delete('/api/canvases/:id/drafts/:draftId', async (req, res) => {
+  const found = await requireDraft(req, res)
+  if (!found) return
+  await draftStore.rejectDraft(found.id, req.user!.name).then(
+    (rejected) => res.json(rejected),
+    (error: unknown) => draftRefusal(res, error),
+  )
 })
 
 /* drag a thread's pin somewhere else: onto an element, a frame as a whole
@@ -4577,7 +4888,7 @@ wss.on('connection', (ws, upgradeReq) => {
     if (msg.type === 'join') {
       /* one join per socket (the browser opens a new socket for another canvas): a second one
          would carry what the first room held into the next */
-      if (conns.has(ws) || joining.has(ws)) {
+      if (conns.has(ws) || clientConns.has(ws) || joining.has(ws)) {
         ws.close(1008, 'one join per connection')
         return
       }
@@ -4610,6 +4921,12 @@ wss.on('connection', (ws, upgradeReq) => {
         /* checked before loading, so a denied join never loads the canvas */
         if (!(await canvasRole(session.user.id, canvas))) {
           ws.close(4403, 'no access')
+          return
+        }
+        /* a client account never joins the room: it is sent the published versions and its
+           own threads, read from their tables, and the live canvas is not loaded for it */
+        if ((session.user as { client?: boolean }).client) {
+          await joinAsClient(ws, canvas, msg, session.user.id)
           return
         }
         /* only the page the browser opens on is read; it asks for others as it opens them */
@@ -4728,6 +5045,8 @@ wss.on('connection', (ws, upgradeReq) => {
       return
     }
 
+    const client = clientConns.get(ws)
+    if (client && msg.type === 'page:load') void sendPublishedPage(client, msg.pageId)
     if (!conn) return
     /* every visitor reads the pages it opens, view-as and guests included */
     if (msg.type === 'page:load') {
@@ -4790,6 +5109,7 @@ wss.on('connection', (ws, upgradeReq) => {
   ws.on('close', () => {
     held.delete(ws)
     heldChars.delete(ws)
+    clientConns.delete(ws)
     const conn = conns.get(ws)
     if (!conn) return
     conns.delete(ws)

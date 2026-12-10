@@ -38,6 +38,8 @@ const LATER_TABLES = [
   'user_group_members',
   'user_groups',
   'canvas_invites',
+  'published_frames',
+  'drafts',
 ]
 /* 0069 swapped the activity index for one on (canvas_id, at); 0070 did the same for tasks and
    feedback, and added the index of open tasks */
@@ -61,6 +63,8 @@ const LATER_UNDO = [
   'ALTER TABLE "assets" DROP COLUMN "describe_skipped"',
   /* 0074: client accounts */
   'ALTER TABLE "user" DROP COLUMN "client"',
+  'ALTER TABLE "comments" DROP COLUMN "client_thread"',
+  'ALTER TABLE "comments" DROP COLUMN "snapshot_id"',
 ]
 
 const HOUR = 60 * 60 * 1000

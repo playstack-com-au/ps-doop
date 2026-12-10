@@ -76,32 +76,32 @@ Tests: `clientAccounts.server.test.ts`, `clientGate.test.ts`, and the 0074 entri
 
 ## Phase 2: published versions
 
-| Change                                       | Files                                                                      |
-| -------------------------------------------- | -------------------------------------------------------------------------- |
-| Snapshots in their own table                 | `published_frames` (`server/db/schema.ts`): one row per publish of a       |
-|                                              | frame, holding its whole composed document, size, place, page and name;    |
-|                                              | `server/published.ts` (`publishFrames`, `publishedCanvas`, `snapshotsOf`)  |
-| Clients receive only published snapshots,    | `Conn.audience` and `forClient` in `server/index.ts` (`init`,              |
-| over the room                                | `page:frames`, every broadcast); a publish sends client connections        |
-|                                              | `frame:created`, `frame:updated` or `frame:deleted` built from snapshots   |
-| ... over every REST read                     | `server/clientGate.ts` allow-list; client answers for `GET /api/canvases`, |
-|                                              | `/api/canvases/:id`, `/api/frames/:id/versions`, `screenshot.png`,         |
-|                                              | `export.pdf`, `/activity`, `/agents`; `/i/<id>` renders the published      |
-|                                              | snapshot unless the session is staff with access                           |
-| ... and over MCP                             | refused in phase 1; tested again here                                      |
-| Moving a page to Ready for review publishes  | `actions.setPageStatus` calls `publishFrames` for the page's frames        |
-| Drafts: a fix and a reply saved together     | `drafts` table, `server/drafts.ts`; a frame has at most one open draft     |
-|                                              | (unique index on open drafts per frame)                                    |
-| Send and publish                             | `POST /api/drafts/:id/publish`: publishes that draft's frames only and     |
-|                                              | posts its reply through `actions.replyToComment`                           |
-| Each comment stores the snapshot it was left | `comments.published_id` (`shared/types.ts`, `server/actions.ts`            |
-| on                                           | `postComment`, `server/db/persist.ts`)                                     |
-| Pins show on that version; staff Show live   | `src/components/FrameView.tsx`, `src/components/CommentPopovers.tsx`,      |
-| toggle                                       | `src/lib/store.ts` (`showLive`), `src/components/TopBar.tsx`               |
+Built (PR 3). What it came to:
 
-Tests: `publishedFrames.server.test.ts`, `drafts.server.test.ts`, and `clientNeverSeesUnpublished.server.test.ts`,
-which signs a client in, edits frames without publishing, then walks the room, every `GET` route the app
-registers, `/i/`, the agent API and MCP, and fails if a marker from the unpublished HTML appears anywhere.
+| Change                                       | Files                                                                         |
+| -------------------------------------------- | ----------------------------------------------------------------------------- |
+| Snapshots in their own table                 | `published_frames` (migration 0075), `server/published.ts` (`publishFrames`,  |
+|                                              | `publishPage`, `published`, `clientCanvas`); every element is given its       |
+|                                              | `data-doop-id` first (`stamp-every-element` canvas write)                     |
+| Clients receive only published snapshots,    | client sockets are never in the room: `clientConns`, `joinAsClient`,          |
+| over the room                                | `toClients` and the `onPublished` listener in `server/index.ts`               |
+| ... over every REST read                     | `server/clientGate.ts` allow-list; `GET /api/canvases/:id` answers the        |
+|                                              | published canvas; `/i/<id>` draws the published version for anyone who is not |
+|                                              | the team; versions, PDF export, activity, agents, tokens stay refused         |
+| ... and over MCP                             | refused in phase 1; tested again here                                         |
+| Moving a page to Ready for review publishes  | `published.publishPage` is ready; phase 3 calls it from the status change     |
+| Drafts: a fix and a reply saved together     | `drafts` table, `server/drafts.ts`, `shared/drafts.ts`; a frame is in at most |
+|                                              | one open draft (checked in a per-canvas queue, 409 otherwise)                 |
+| Send and publish                             | `POST /api/canvases/:id/drafts/:draftId/publish`: that draft's frames only,   |
+|                                              | then its reply in the thread, or as a note on the frame                       |
+| Each comment stores the snapshot it was left | `comments.snapshot_id` and `comments.client_thread`                           |
+| on                                           | (`actions.addElementComment`, `postComment`)                                  |
+| Pins show on that version; staff Show live   | `VersionToggle` in `src/components/CommentPopovers.tsx`, `shownVersions` in   |
+| toggle                                       | `src/lib/store.ts`, read by `src/components/FrameView.tsx`                    |
+
+Tests: `published.server.test.ts` signs a client in, edits frames without publishing, and searches everything
+the client received (the room, its REST reads, the refused routes, `/i/`, `/mcp`) for a marker every
+unpublished edit carries.
 
 ## Phase 3: page status and client actions
 

@@ -6,6 +6,7 @@ import { DEFAULT_ROLE_NAME } from '../../shared/agents'
 import { useRoster } from '../hooks/use-roster'
 import { cn } from '@/lib/utils'
 import { canCommentOpenCanvas, canEditOpenCanvas, useStore } from '../lib/store'
+import { api } from '../lib/api'
 import { clientToWorld, dropComment, DRAG_THRESHOLD_PX } from '../lib/commentMove'
 import { Button } from './ui/button'
 import { Textarea } from './ui/textarea'
@@ -443,6 +444,9 @@ export function CommentThread({
               <div className="mt-1 whitespace-pre-wrap break-words text-body text-ink">
                 <MentionText text={c.text} />
               </div>
+              {i === 0 && c.snapshotId && c.frameId && canEdit && (
+                <VersionToggle canvasId={c.canvasId} frameId={c.frameId} snapshotId={c.snapshotId} />
+              )}
               {c.failedAt ? (
                 <div className="mt-1 flex items-center gap-2 text-caption text-accent-ink">
                   <span>{c.failureReason ?? t('stage.agentDidNotFinish')}</span>
@@ -474,6 +478,38 @@ export function CommentThread({
           onResolve={onResolve}
         />
       )}
+    </div>
+  )
+}
+
+/** Under a comment a client left: the frame shows the published version it was left on while
+ *  the thread is open, so the pin sits where the client put it, with a switch back to live. */
+function VersionToggle({ canvasId, frameId, snapshotId }: { canvasId: string; frameId: string; snapshotId: string }) {
+  const t = useT()
+  const [version, setVersion] = useState<string | null>(null)
+  const [live, setLive] = useState(false)
+  useEffect(() => {
+    let gone = false
+    api
+      .publishedVersion(canvasId, snapshotId)
+      .then((found) => !gone && setVersion(found.html))
+      .catch(() => {})
+    return () => {
+      gone = true
+    }
+  }, [canvasId, snapshotId])
+  useEffect(() => {
+    if (version === null || live) return
+    useStore.getState().showVersion(frameId, version)
+    return () => useStore.getState().showVersion(frameId, null)
+  }, [frameId, version, live])
+  if (version === null) return null
+  return (
+    <div className="mt-1 flex items-center justify-between gap-2 text-caption text-ink-soft">
+      <span>{live ? t('stage.showingLive') : t('stage.showingPublished')}</span>
+      <Button variant="link" size="inline" className="shrink-0" aria-pressed={live} onClick={() => setLive(!live)}>
+        {live ? t('stage.showPublished') : t('stage.showLive')}
+      </Button>
     </div>
   )
 }

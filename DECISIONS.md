@@ -161,3 +161,36 @@ that phase's pull request.
     shows as its Comments tab. Phase 4 replaces the client's canvas screen and makes comments their own panel.
 11. `shared/brand.ts` holds the product name and the few colours an email needs, since a mail client reads no
     theme tokens. The app's own colours stay in `src/styles.css` (Phase 6).
+
+### Phase 2
+
+1. A client's socket is not in the canvas room at all. The room's fan-out (`broadcast`) never reaches it; a
+   second, small list (`toClients`) names what a client is sent: comments of client threads, the canvas name,
+   the page list. Leaving something off that list can only hide it, so a message type added upstream later is
+   withheld by default.
+2. A published version is the whole composed document, frozen: the canvas's token and component blocks are
+   kept in it under `data-published-*` names, so the browser neither strips nor re-adds them. A client is sent
+   no tokens, components, guides or members.
+3. The published frame keeps the live frame's id, so links, comments and drafts name one frame. Its
+   `snapshotId` says which version it is.
+4. Publishing first gives every element of the live frame a `data-doop-id` (an annotation write: no version,
+   sign-off stands). A client's comment names the element by that id and never writes the live frame.
+5. "A client" is the account flag from phase 1, not the comment role: a teammate invited to comment still
+   joins the room and sees live frames.
+6. `/i/<frameId>` is public by unguessable id upstream. On a canvas with anything published it now draws the
+   live frame only for a signed-in account that is not a client and has a place on the canvas; everyone else
+   gets the published version, or 404. Hotlinks made for agents (`export_layer`, screenshots pasted into chats)
+   therefore show the published version on those canvases.
+7. A client comments only on frames (not the bare canvas), cannot move pins, mentions nobody and calls no
+   agent: its text is never read for @mentions. `GET /people` answers empty for a client.
+8. Which comments a client sees is a mark on the comment (`client_thread`): a root a client left, a note the
+   team sent with a draft, and each person's reply under one. A reply that @mentions an agent, and an agent's
+   own reply, are not marked: they stay with the team, and what the agent wrote goes out through a draft.
+9. A draft is the frames a fix is in plus the reply. The fix itself is the live frame, which no client sees, so
+   nothing is copied until Send and publish. Its reply is posted in the name of whoever sends it.
+10. A frame deleted or hidden is taken from clients at the next publish that names it (a `removed` row), not
+    the moment it is deleted.
+11. Staff opening a client's thread see the frame as the version commented on, read-only, with Show live in
+    the thread. Closing the thread puts the live frame back.
+12. Page status is phase 3, so "Ready for review publishes" is wired there; this phase adds the publish it
+    calls and a REST route for it.

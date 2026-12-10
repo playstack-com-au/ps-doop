@@ -201,6 +201,57 @@ export const canvasMembers = pgTable(
   (t) => [primaryKey({ columns: [t.canvasId, t.userId] })],
 )
 
+/** What clients are shown (server/published.ts): a frame's design as it was when it was
+ *  published, a self-contained document that later edits, tokens and components never
+ *  change. One row per frame per publish, kept for good (frame history keeps 50 and is
+ *  staff's); the newest row of a frame is what a client sees, and `removed` says the frame
+ *  left its page in that publish. Read from Postgres when asked, no copy in memory. */
+export const publishedFrames = pgTable(
+  'published_frames',
+  {
+    id: text('id').primaryKey(),
+    canvasId: text('canvas_id').notNull(),
+    frameId: text('frame_id').notNull(),
+    pageId: text('page_id').notNull(),
+    /** the publish this row is part of: a page going to review, or a draft sent */
+    publishId: text('publish_id').notNull(),
+    name: text('name').notNull(),
+    x: doublePrecision('x').notNull(),
+    y: doublePrecision('y').notNull(),
+    width: doublePrecision('width').notNull(),
+    height: doublePrecision('height').notNull(),
+    z: doublePrecision('z'),
+    html: text('html').notNull(),
+    removed: boolean('removed').notNull().default(false),
+    publishedAt: bigint('published_at', { mode: 'number' }).notNull(),
+    publishedBy: text('published_by').notNull(),
+  },
+  (t) => [index('published_frames_frame_idx').on(t.canvasId, t.frameId, t.publishedAt)],
+)
+
+/** A fix and its reply waiting to go out together (server/drafts.ts): the frames changed for
+ *  a client's comment and what to tell them. `open` until someone sends it (its frames are
+ *  published and the reply posted) or rejects it. A frame is in at most one open draft. */
+export const drafts = pgTable(
+  'drafts',
+  {
+    id: text('id').primaryKey(),
+    canvasId: text('canvas_id').notNull(),
+    frameIds: jsonb('frame_ids').$type<string[]>().notNull(),
+    /** the thread the reply answers; null for a fix nobody commented on */
+    commentId: text('comment_id'),
+    reply: text('reply').notNull(),
+    /** 'open' | 'published' | 'rejected' */
+    status: text('status').notNull(),
+    createdBy: text('created_by').notNull(),
+    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+    closedAt: bigint('closed_at', { mode: 'number' }),
+    closedBy: text('closed_by'),
+    publishId: text('publish_id'),
+  },
+  (t) => [index('drafts_canvas_idx').on(t.canvasId, t.status)],
+)
+
 /** An invitation to one canvas, by email (server/canvasInvites.ts). It is kept
  *  whether or not the address has an account: for one that has none it is the
  *  pending membership, honoured when an account with that address, verified, is
@@ -582,6 +633,10 @@ export const comments = pgTable(
     resolvedBy: text('resolved_by'),
     resolvedAt: bigint('resolved_at', { mode: 'number' }),
     parentId: text('parent_id'),
+    /* left by a client account (server/clients.ts): the thread clients are shown */
+    clientThread: boolean('client_thread').notNull().default(false),
+    /* the published snapshot of its frame the comment was left on (published_frames.id) */
+    snapshotId: text('snapshot_id'),
   },
   (t) => [index('comments_canvas_idx').on(t.canvasId)],
 )

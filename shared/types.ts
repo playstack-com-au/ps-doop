@@ -45,6 +45,9 @@ export interface Frame {
    *  and `updatedAt` did not. Of two copies with the same `updatedAt`, the one with the
    *  greater `rendered` is the newer rendering. In memory and on the wire only. */
   rendered?: number
+  /** The published version this is (server/published.ts): set on the frames a client account is
+   *  sent, which are published copies under the live frame's id. Never stored. */
+  snapshotId?: string
 }
 
 export interface FrameApproval {
@@ -619,6 +622,11 @@ export interface ElementComment {
   /** set on a reply: the root comment of its thread. Replies inherit the
    *  root's anchor and are listed under its pin instead of getting their own */
   parentId?: string
+  /** a client account is shown this comment (server/published.ts): a root a client left or the
+   *  team wrote for them, and each person's reply under one that calls no agent */
+  clientThread?: boolean
+  /** the published snapshot of its frame the comment was left on (server/published.ts) */
+  snapshotId?: string
 }
 
 /** how many of a canvas's newest activity lines its Activity tab shows */

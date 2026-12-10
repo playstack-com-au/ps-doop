@@ -951,6 +951,11 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ status, expectedUpdatedAt }),
     }),
+  /* one published version of a frame, whole (server/published.ts): what a client was shown */
+  publishedVersion: (canvasId: string, snapshotId: string) =>
+    req<{ id: string; frameId: string; html: string; publishedAt: number }>(
+      `/api/canvases/${canvasId}/published/${snapshotId}`,
+    ),
   /* design history: the states earlier edits replaced, newest first (no HTML) */
   frameVersions: (frameId: string) => req<FrameVersionInfo[]>(`/api/frames/${frameId}/versions`),
   frameVersion: (frameId: string, versionId: string) =>

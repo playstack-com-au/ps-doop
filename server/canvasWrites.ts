@@ -197,6 +197,12 @@ export type StampElementIdsCommand = {
   selectors: string[]
 }
 
+/** Every element of a frame given its id in one annotation write, before it is published. */
+export type StampEveryElementCommand = {
+  type: 'stamp-every-element'
+  frameId: string
+}
+
 /** The next chunk of a stream into a frame (actions.appendFrameHtml): `start` begins it,
  *  replacing the design, `done` ends and settles it. With `inline`, refused when the chunk
  *  adds inline data, read joined to the end of the stream so far (`appendLocally`). */
@@ -366,6 +372,7 @@ export type CanvasWrite =
   | RestoreVersionCommand
   | StampElementIdCommand
   | StampElementIdsCommand
+  | StampEveryElementCommand
 
 /** What an edit did: the frame as written, or why nothing was. `missing`: the frame (or its
  *  canvas) is not there. */
@@ -673,6 +680,7 @@ const local = {
   'stamp-element-id': (_canvasId, command) =>
     actions.ensureElementId(command.frameId, command.selector, command.by, command.like),
   'stamp-element-ids': (_canvasId, command) => actions.stampElementIds(command.frameId, command.selectors),
+  'stamp-every-element': (_canvasId, command) => actions.stampEveryElement(command.frameId),
 } satisfies {
   [Type in CanvasWrite['type']]: (canvasId: string, command: Extract<CanvasWrite, { type: Type }>) => unknown
 }

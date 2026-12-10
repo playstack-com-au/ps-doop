@@ -14,7 +14,8 @@ const dotVariants = cva('inline-block shrink-0', {
       current: 'bg-current',
       idle: 'bg-ink-faint',
       running: 'bg-brand animate-[status-pulse_1.6s_ease-in-out_infinite]',
-      done: 'bg-success',
+      /* lime vanishes on the light ground, so it wears a hairline of ink */
+      done: 'signal-edge bg-success',
       failed: 'bg-accent-ink',
       muted: 'bg-line',
     },

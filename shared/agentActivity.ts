@@ -1,3 +1,4 @@
+import { DEFAULT_ROLE_NAME } from './agents.ts'
 import type { AgentTask } from './types.ts'
 import { taskAgentKey } from './agentIdentity.ts'
 
@@ -21,7 +22,7 @@ export function agentActivityState(canvasName: string, tasks: AgentTask[]) {
   const pipeline = count > 0 && step >= 0 && step < count
   return {
     canvasName: [...canvasName].slice(0, 80).join(''),
-    agentName: [...(task.agentName || 'Doop')].slice(0, 60).join(''),
+    agentName: [...(task.agentName || DEFAULT_ROLE_NAME)].slice(0, 60).join(''),
     status: [...(phase === 'failed' ? (task.failureReason ?? task.status) : task.status)].slice(0, 200).join(''),
     phase,
     activeCount: running.length,

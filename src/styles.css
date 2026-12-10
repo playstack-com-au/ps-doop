@@ -43,6 +43,8 @@
   --color-code: var(--code);
   --color-code-ink: var(--code-ink);
   --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-brand-ink: var(--brand-ink);
   --color-accent-ink: var(--accent-ink);
   --color-dot: var(--dot);
   --color-success: var(--success);
@@ -54,6 +56,7 @@
   --font-display: var(--font-display);
   --font-hero: var(--font-hero);
   --font-mono: var(--font-mono);
+  --font-label: var(--font-label);
   --shadow-card: var(--shadow-card);
   --shadow-pop: var(--shadow-pop);
   --shadow-modal: var(--shadow-modal);
@@ -187,6 +190,11 @@
   /* Selection blue is the one accent: selection, focus, the live-agent
      signal. Red only means "something failed", which --accent-ink carries. */
   --brand: #0177d3;
+  --brand-ink: var(--brand);
+  /* text and glyphs on a brand fill */
+  --on-brand: #ffffff;
+  /* the brand as text or a glyph; a light accent needs a deeper step here */
+  --brand-ink: var(--brand);
   --accent-ink: #d0341f;
   --dot: #ebebeb;
   /* Status: the fill (--success, --warning) tints and dots, the ink variant
@@ -198,12 +206,14 @@
   --warning-ink: #a8481a;
   /* the silver hairline an active agent's avatar wears in the presence pill */
   --glaze-ring: #c9c9cd;
-  --font-ui: 'Inter', 'Doop Keys', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-ui: 'FK Grotesk', 'Inter', 'Doop Keys', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   /* Display is the SAME sans as the UI — the chrome is quiet by design. The
      home greeting's Hanken Grotesk Light is the one other face (`font-hero`). */
-  --font-display: 'Inter', 'Doop Keys', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --font-hero: 'Hanken Grotesk', 'Inter', 'Doop Keys', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-display: 'FK Grotesk', 'Inter', 'Doop Keys', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-hero: 'FK Grotesk', 'Hanken Grotesk', 'Inter', 'Doop Keys', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --font-mono: 'Geist Mono', 'Doop Keys', ui-monospace, monospace;
+  /* labels: Binnenland, set in capitals by `.label-caps` */
+  --font-label: 'Binnenland', 'FK Grotesk', 'Inter', 'Doop Keys', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   /* Ring system: no CSS borders on controls and panels — a 1px shadow ring
      draws the edge, and a soft two-step drop lifts it. --shadow-ring is a
      resting control (inputs, chips, buttons), --shadow-float a panel that
@@ -1292,4 +1302,39 @@ body[data-panel-resizing] * {
   [data-icon-motion] svg.lucide * {
     animation: none !important;
   }
+}
+
+/* ---- Playstack's faces ----
+   FK Grotesk for text and Binnenland for labels, read from public/brand/fonts when the files
+   are there (see public/brand/README.md); until then each stack falls through to Inter. */
+@font-face {
+  font-family: 'FK Grotesk';
+  src: url('/brand/fonts/FKGrotesk-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'FK Grotesk';
+  src: url('/brand/fonts/FKGrotesk-Medium.woff2') format('woff2');
+  font-weight: 500 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Binnenland';
+  src: url('/brand/fonts/Binnenland-Regular.woff2') format('woff2');
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+/* a label: Binnenland capitals, a step softer than body text and opened up a little, as
+   capitals need */
+.label-caps {
+  font-family: var(--font-label);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* lime is a live signal and nearly vanishes on the light ground: a hairline of ink keeps it seen */
+@utility signal-edge {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent);
 }

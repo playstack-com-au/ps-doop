@@ -95,7 +95,7 @@ function DashSectionLabel({
     <div
       data-slot="dash-section-label"
       className={cn(
-        'text-caption text-ink-faint [[data-rail=narrow]_&]:hidden',
+        'label-caps text-caption text-ink-soft [[data-rail=narrow]_&]:hidden',
         density === 'rail' ? 'px-[11px] pb-1.5 pt-3.5' : 'px-2.5 pb-2 pt-[22px]',
         className,
       )}
@@ -117,7 +117,7 @@ function DashSection({ id, label, children }: { id: string; label: React.ReactNo
           layout="inline"
           focus="ring"
           aria-expanded={open}
-          className="gap-[5px] rounded-tag px-1.5 py-1 text-caption text-ink-faint transition-colors hover:text-ink-soft"
+          className="gap-[5px] label-caps rounded-tag px-1.5 py-1 text-caption text-ink-soft transition-colors hover:text-ink"
           onClick={() => toggle(id)}
         >
           {label}

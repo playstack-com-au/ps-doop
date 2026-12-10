@@ -19,12 +19,12 @@ const badgeVariants = cva(
         accent: 'border-accent-ink/40 bg-transparent text-accent-ink',
         outline: 'border-line bg-transparent text-ink-soft',
         /* the one highlighted option in a set ("Popular") */
-        brand: 'border-transparent bg-brand text-white',
+        brand: 'border-transparent bg-brand text-on-brand',
         /* a confirmed state ("verified") */
         success: 'border-success/35 bg-success/10 text-success-ink',
       },
       shape: {
-        tag: 'rounded-tag px-1.25 py-px',
+        tag: 'label-caps rounded-tag px-1.25 py-px tracking-[0.04em]',
         /* inline-block, not flex: an ellipsis only applies to a block's own text */
         pill: 'inline-block max-w-full truncate rounded-pill px-[9px] py-[5px] sm:max-w-[240px]',
       },

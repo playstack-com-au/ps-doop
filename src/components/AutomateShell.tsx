@@ -56,7 +56,7 @@ export function ApprovalTile({ size = 24 }: { size?: number }) {
     <span
       /* white on the green fill, like text on brand: success-ink nearly
          matches the fill in dark mode */
-      className="inline-grid flex-none place-items-center rounded-row bg-success text-white"
+      className="inline-grid flex-none place-items-center rounded-row bg-success text-ink"
       style={{ width: size, height: size }}
       aria-hidden
     >

@@ -1378,7 +1378,7 @@ export function Stage({
                   <Pressable
                     layout="inline"
                     focus="ring"
-                    className="font-semibold text-brand disabled:opacity-40"
+                    className="font-semibold text-brand-ink disabled:opacity-40"
                     disabled={!drawing.canFinishPath}
                     onClick={drawing.finish}
                   >

@@ -1,3 +1,4 @@
+import { BRAND } from './brand.ts'
 export interface AgentRole {
   id: string
   /** the identity this agent works under — presence, tasks, @mentions */
@@ -30,7 +31,7 @@ export type Roster = readonly AgentRole[]
 export const AGENT_ROLES: AgentRole[] = [
   {
     id: 'doop',
-    name: 'Doop',
+    name: BRAND.company,
     color: '#E8432E',
     blurb: 'Generalist designer — makes the thing',
     brief:
@@ -88,7 +89,7 @@ export const AGENT_ROLES: AgentRole[] = [
 ]
 
 export const DEFAULT_ROLE_ID = 'doop'
-export const DEFAULT_ROLE_NAME = 'Doop'
+export const DEFAULT_ROLE_NAME = BRAND.company
 
 /** The built-in team plus a canvas's custom agents. */
 export function rosterWith(custom: readonly AgentRole[] | undefined): Roster {

@@ -516,7 +516,7 @@ export function AuthPage({
               t('auth.resetBlurb')
             ) : (
               <>
-                {t('auth.taglineBefore')} <em className="not-italic text-brand">{t('auth.taglineEmphasis')}</em>
+                {t('auth.taglineBefore')} <em className="not-italic text-brand-ink">{t('auth.taglineEmphasis')}</em>
                 {t('auth.taglineAfter')} {mode === 'signin' ? t('auth.taglineSignin') : t('auth.taglineSignup')}
               </>
             )}

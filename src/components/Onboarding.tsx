@@ -59,7 +59,7 @@ export function Onboarding({ canvasId }: { canvasId: string }) {
   /* live detection — flips only ever go false -> true */
   const live = useMemo(() => {
     /* "connected" means an OUTSIDE agent over MCP — the resident team
-       (Doop and the specialists) doesn't count towards the setup steps */
+       (Playstack and the specialists) doesn't count towards the setup steps */
     const outside = (name: string) => name !== '' && !roleByAgentName(name, roster)
     const agentHere = Object.values(presences).some((p) => p.kind === 'agent' && outside(p.name))
     const agentWorked = tasks.some((t) => outside(t.agentName))
@@ -96,7 +96,7 @@ export function Onboarding({ canvasId }: { canvasId: string }) {
   /* the same one-line prompt the Connect AI modal hands out: the MCP server
      ships its own instructions on connect, so the prompt only needs to name
      the canvas */
-  const prompt = `Work on Doop canvas ${canvasId}. Start with get_guide({ topic: "doop-instructions" }) and follow it.`
+  const prompt = `Work on Playstack canvas ${canvasId}. Start with get_guide({ topic: "doop-instructions" }) and follow it.`
 
   const checklist = (
     <>
@@ -155,7 +155,7 @@ export function Onboarding({ canvasId }: { canvasId: string }) {
                  radius, the ring, the chrome's 12px medium voice */
               className="pointer-events-auto absolute top-3 left-3 z-30 h-9 gap-2 rounded-pill bg-surface px-3 text-label font-medium text-ink shadow-ring hover:bg-surface"
             >
-              <SparkIcon size={14} className="text-brand" /> {t('canvas.gettingStarted')}
+              <SparkIcon size={14} className="text-brand-ink" /> {t('canvas.gettingStarted')}
               <span className="text-caption text-ink-faint tabular-nums">{done}/2</span>
             </Button>
           </SheetTrigger>

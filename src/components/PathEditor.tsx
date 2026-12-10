@@ -470,7 +470,7 @@ export function PathEditor({
                 layout="inline"
                 focus="ring"
                 disabled={saving}
-                className="font-semibold text-brand disabled:opacity-40"
+                className="font-semibold text-brand-ink disabled:opacity-40"
                 onClick={() => toggleCurve(current.flat)}
               >
                 {current.point.handleIn || current.point.handleOut ? t('stage.makeCorner') : t('stage.makeCurve')}
@@ -486,7 +486,7 @@ export function PathEditor({
               </Pressable>
             </>
           )}
-          <Pressable layout="inline" focus="ring" className="font-semibold text-brand" onClick={onClose}>
+          <Pressable layout="inline" focus="ring" className="font-semibold text-brand-ink" onClick={onClose}>
             {t('stage.done')}
           </Pressable>
         </div>,

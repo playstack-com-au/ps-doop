@@ -156,10 +156,10 @@ describe('feedback on an agent’s work', () => {
         'Make it darker',
       ))!
       expect(await actions.pendingWorkAgents(canvasId)).toEqual([])
-      expect(await actions.takeResidentFeedbackFor(canvasId, 'Doop')).toEqual([])
+      expect(await actions.takeResidentFeedbackFor(canvasId, 'Playstack')).toEqual([])
       vi.advanceTimersByTime(actions.OWNER_FIRST_MS)
-      expect(await actions.pendingWorkAgents(canvasId)).toEqual(['Doop'])
-      expect((await actions.takeResidentFeedbackFor(canvasId, 'Doop')).map((f) => f.id)).toEqual([fb.id])
+      expect(await actions.pendingWorkAgents(canvasId)).toEqual(['Playstack'])
+      expect((await actions.takeResidentFeedbackFor(canvasId, 'Playstack')).map((f) => f.id)).toEqual([fb.id])
     } finally {
       vi.useRealTimers()
     }

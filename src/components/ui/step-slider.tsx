@@ -66,7 +66,7 @@ function StepSlider({
   const current = steps[index]
   return (
     <div data-slot="step-slider" className={cn('flex flex-col items-center gap-2', className)}>
-      <span className="text-body font-medium text-brand" aria-hidden title={current?.title}>
+      <span className="text-body font-medium text-brand-ink" aria-hidden title={current?.title}>
         {current?.name}
       </span>
       <div className="relative w-full rounded-full bg-paper-deep" style={{ height: TRACK }}>

@@ -40,7 +40,7 @@ export function WorkingNow({ style, className }: { style?: CSSProperties; classN
           <b className="flex-none font-medium text-ink">{p.name}</b>
           <span className="truncate">{p.status}</span>
           {streaming.has(p.name) && (
-            <span className="size-1.5 flex-none animate-[status-pulse_1.6s_ease-in-out_infinite] rounded-full bg-success" />
+            <span className="size-1.5 flex-none animate-[status-pulse_1.6s_ease-in-out_infinite] rounded-full bg-success signal-edge" />
           )}
         </div>
       ))}

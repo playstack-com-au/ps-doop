@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { BRAND } from '../shared/brand.ts'
 import { db } from './db/index.ts'
 import * as authSchema from './db/auth-schema.ts'
 import { env } from './env.ts'
@@ -26,7 +27,7 @@ export function shareEmail(
   return {
     to: invitee.email,
     subject: `${inviter.name} shared ${title} with you`,
-    text: `Hi ${invitee.name || 'there'},\n\n${inviter.name} (${inviter.email}) invited you to collaborate on ${title} on doop. You can view, comment and edit.\n\nOpen the canvas:\n${canvasLink(canvas.id)}\n\nIt is also listed under “Shared with me” on your home page.\n`,
+    text: `Hi ${invitee.name || 'there'},\n\n${inviter.name} (${inviter.email}) invited you to collaborate on ${title} on ${BRAND.name}. You can view, comment and edit.\n\nOpen the canvas:\n${canvasLink(canvas.id)}\n\nIt is also listed under “Shared with me” on your home page.\n`,
   }
 }
 

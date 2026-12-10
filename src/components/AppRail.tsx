@@ -435,7 +435,7 @@ export function AppRail({
         )}
         {upgrade && (
           <IconButton aria-label={t('plans.upgradeToPro')} title={t('plans.upgradeToPro')} onClick={upgrade}>
-            <RocketIcon size="rail" className="text-brand" />
+            <RocketIcon size="rail" className="text-brand-ink" />
           </IconButton>
         )}
         <AccountMenu face side="top" align="start" />
@@ -621,7 +621,7 @@ export function AppRail({
               icon={<AgentTile name={a.name} />}
               trailing={
                 a.lastAt > 0 && now - a.lastAt < LIVE_WINDOW ? (
-                  <Dot size="sm" className="bg-success" title={t('rail.workingNow')} />
+                  <Dot size="sm" className="signal-edge bg-success" title={t('rail.workingNow')} />
                 ) : (
                   <span className="text-caption text-ink-faint">{a.lastAt > 0 ? timeAgo(a.lastAt) : ''}</span>
                 )
@@ -722,7 +722,7 @@ export function RailFooter({ inDrawer = false }: { inDrawer?: boolean }) {
           and found only "Create workspace" */}
       {upgrade && (
         <Button size="bar" className="mb-3 w-full justify-center" onClick={upgrade}>
-          <RocketIcon size="rail" className="text-brand" /> {t('plans.upgradeToPro')}
+          <RocketIcon size="rail" className="text-brand-ink" /> {t('plans.upgradeToPro')}
         </Button>
       )}
       <AccountMenu named side="top" align="start" />

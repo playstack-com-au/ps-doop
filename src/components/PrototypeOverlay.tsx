@@ -259,7 +259,7 @@ function Connectors({ frames, startFrameId }: { frames: Frame[]; startFrameId?: 
   return (
     <>
       <svg
-        className="pointer-events-none absolute top-0 left-0 z-[6] overflow-visible text-brand"
+        className="pointer-events-none absolute top-0 left-0 z-[6] overflow-visible text-brand-ink"
         width={1}
         height={1}
         data-prototype-overlay=""
@@ -353,7 +353,7 @@ function Connectors({ frames, startFrameId }: { frames: Frame[]; startFrameId?: 
       </svg>
       {start && (
         <div
-          className="pointer-events-none absolute z-[7] flex origin-bottom-left items-center gap-1 rounded-tag bg-brand px-1.5 py-0.5 text-caption font-medium text-white"
+          className="pointer-events-none absolute z-[7] flex origin-bottom-left items-center gap-1 rounded-tag bg-brand px-1.5 py-0.5 text-caption font-medium text-on-brand"
           style={{ left: start.x, top: start.y, transform: `translateY(-100%) translateY(-6px) scale(${1 / zoom})` }}
           data-flow-start={start.id}
         >
@@ -458,7 +458,7 @@ function ConnectHandle({ frame, selector, frames }: { frame: Frame; selector: st
     <>
       {drag && (
         <svg
-          className="pointer-events-none absolute top-0 left-0 z-[8] overflow-visible text-brand"
+          className="pointer-events-none absolute top-0 left-0 z-[8] overflow-visible text-brand-ink"
           width={1}
           height={1}
         >

@@ -9,8 +9,8 @@ import { cn } from '@/lib/utils'
 const labelVariants = cva('block text-ink-soft', {
   variants: {
     variant: {
-      caption: 'mb-1 text-caption text-ink-faint',
-      form: 'mb-1.5 text-label font-medium text-ink-soft',
+      caption: 'label-caps mb-1 text-caption text-ink-soft',
+      form: 'label-caps mb-1.5 text-label font-medium text-ink-soft',
       plain: 'mb-1 text-body/4 font-semibold text-ink',
     },
   },

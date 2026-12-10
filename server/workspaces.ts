@@ -1,4 +1,5 @@
 import { reportError } from './errorReports.ts'
+import { BRAND } from '../shared/brand.ts'
 import { env } from './env.ts'
 import express from 'express'
 import { and, eq, inArray, isNotNull, or } from 'drizzle-orm'
@@ -938,13 +939,13 @@ workspacesRouter.post('/:id/members', async (req, res) => {
     return res.json({ member })
   }
   if (!unknownEmailInvitesAllowed())
-    return res.status(404).json({ error: 'no doop account with that email — ask them to sign up first' })
+    return res.status(404).json({ error: `no ${BRAND.name} account with that email: ask them to sign up first` })
   const invite = await createInvite(ws.id, email, role, req.user!.id)
   if (mailerConfigured) {
     sendMail({
       to: email,
-      subject: `${req.user!.name} invited you to "${ws.name}" on doop`,
-      text: `${req.user!.name} invited you to the "${ws.name}" workspace on doop.\n\nCreate an account with this email address and you'll be in:\n\n${ORIGIN}/\n`,
+      subject: `${req.user!.name} invited you to "${ws.name}" on ${BRAND.name}`,
+      text: `${req.user!.name} invited you to the "${ws.name}" workspace on ${BRAND.name}.\n\nCreate an account with this email address and you'll be in:\n\n${ORIGIN}/\n`,
     }).catch((err) => console.error('[workspaces] invite email failed', err))
   }
   const pending: WorkspaceInvite = {

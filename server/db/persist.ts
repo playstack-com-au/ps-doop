@@ -1987,6 +1987,9 @@ async function writeComment(c: ElementComment): Promise<void> {
     parentId: c.parentId ?? null,
     clientThread: c.clientThread ?? false,
     snapshotId: c.snapshotId ?? null,
+    state: c.state ?? null,
+    changedFrom: c.changedFrom ?? null,
+    changedTo: c.changedTo ?? null,
   }
   await db
     .insert(t.comments)
@@ -2011,6 +2014,9 @@ async function writeComment(c: ElementComment): Promise<void> {
         failureReason: row.failureReason,
         resolvedBy: row.resolvedBy,
         resolvedAt: row.resolvedAt,
+        state: row.state,
+        changedFrom: row.changedFrom,
+        changedTo: row.changedTo,
       },
     })
 }
@@ -2047,18 +2053,72 @@ function commentOf(row: typeof t.comments.$inferSelect): ElementComment {
     ...(row.parentId != null ? { parentId: row.parentId } : {}),
     ...(row.clientThread ? { clientThread: true } : {}),
     ...(row.snapshotId != null ? { snapshotId: row.snapshotId } : {}),
+    ...(row.state === 'working' || row.state === 'changed' ? { state: row.state } : {}),
+    ...(row.changedFrom != null ? { changedFrom: row.changedFrom } : {}),
+    ...(row.changedTo != null ? { changedTo: row.changedTo } : {}),
   }
 }
 
-/** A canvas's newest `COMMENTS_KEPT` comments, newest first, with the writes still on their way. */
+/** What memory keeps of a canvas's comments, newest first, with the writes still on their way:
+ *  the newest `COMMENTS_KEPT`, and every thread still open however old it is, so an open
+ *  thread can always be read, answered and resolved. Older resolved threads stay in the
+ *  table and are read a page at a time (`readOlderComments`). */
 export async function readComments(canvasId: string): Promise<ElementComment[]> {
   await pendingRowWrites(canvasId, t.comments)
-  const rows = await db
+  const newest = await db
     .select()
     .from(t.comments)
     .where(eq(t.comments.canvasId, canvasId))
     .orderBy(desc(t.comments.at))
     .limit(COMMENTS_KEPT)
+  const oldest = newest.at(-1)
+  if (newest.length < COMMENTS_KEPT || !oldest) return newest.map(commentOf)
+  const openRoots = await db
+    .select()
+    .from(t.comments)
+    .where(
+      and(
+        eq(t.comments.canvasId, canvasId),
+        lt(t.comments.at, oldest.at),
+        isNull(t.comments.parentId),
+        isNull(t.comments.resolvedAt),
+      ),
+    )
+  /* the rest of each open thread: replies older than the newest, under any root in memory */
+  const roots = [...openRoots, ...newest.filter((row) => !row.parentId && !row.resolvedAt)].map((row) => row.id)
+  const replies = roots.length
+    ? await db
+        .select()
+        .from(t.comments)
+        .where(
+          and(eq(t.comments.canvasId, canvasId), lt(t.comments.at, oldest.at), inArray(t.comments.parentId, roots)),
+        )
+    : []
+  return [...newest, ...[...openRoots, ...replies].sort((a, b) => b.at - a.at)].map(commentOf)
+}
+
+/** A page of a canvas's comments older than `before`, newest first: whole threads are not
+ *  promised, only that paging on reaches every comment ever left. `clientOnly`: the ones a
+ *  client account is shown. */
+export async function readOlderComments(
+  canvasId: string,
+  before: number,
+  limit: number,
+  clientOnly = false,
+): Promise<ElementComment[]> {
+  await pendingRowWrites(canvasId, t.comments)
+  const rows = await db
+    .select()
+    .from(t.comments)
+    .where(
+      and(
+        eq(t.comments.canvasId, canvasId),
+        lt(t.comments.at, before),
+        clientOnly ? eq(t.comments.clientThread, true) : undefined,
+      ),
+    )
+    .orderBy(desc(t.comments.at))
+    .limit(limit)
   return rows.map(commentOf)
 }
 

@@ -194,3 +194,44 @@ that phase's pull request.
     the thread. Closing the thread puts the live frame back.
 12. Page status is phase 3, so "Ready for review publishes" is wired there; this phase adds the publish it
     calls and a REST route for it.
+
+### Phase 3
+
+1. Page status lives on the page (`CanvasPageInfo.status`, in the canvas's pages JSON), with who set it and
+   when. No table and no migration: a page already carries its colour and flow start the same way.
+2. The team (edit role) sets not started, in progress and ready for review. Anyone who may comment answers a
+   page that is ready with changes requested or approved; nothing else can be answered, so a client cannot
+   approve work it was never asked about. Staff may answer too, for an approval given by phone.
+3. Reopening an approved page puts it back to ready for review, by any contact. Asking for changes on an
+   approved page is allowed as well.
+4. "N comments still open" counts the client's open threads on that page, not the team's internal ones. The
+   server refuses the approval with a code and the count; the browser asks and sends it again with `confirm`.
+5. Asking for changes needs a note or at least one open client thread on the page. The note is kept on the
+   status only while the page is in that state.
+6. Editing an approved page sets it in progress: a change to a frame's design, a new frame or a deleted one.
+   Renames, moves and sign-off do not count.
+7. Ready for review publishes the page first. A reopen by the client does not publish: nothing new is shown.
+8. A thread's state is on its first comment: unset is received, then working, then changed. "Changed" is only
+   set by sending a draft, with the published versions before and after (the before is what the client had
+   just before the send, not the version commented on, which may be older).
+9. "Looks good" is resolve. "Not quite" opens the reply field, and the client's reply sets the thread back to
+   received, so the board shows it as waiting on us again.
+10. The before and after of a change are read through the published-version route, now open to whoever may
+    comment: every published version is one the client was already shown.
+11. Comments past the newest hundred are read in pages over REST; every open thread is always sent at join,
+    whatever its age. The in-memory cap on a canvas's comments is gone, since resolving an old thread failed.
+12. A pin whose element is gone sits on its frame at the point it was left on, with "This part changed". It
+    can flicker on for a moment while an agent streams into the frame.
+13. Staff see a page's status as a tag in the pages panel (hover or focus says who approved or asked for
+    changes, with the note) and move it from the page's menu. A client has no pages panel, so the open page's
+    status sits in a bar at the foot of the canvas with Approve, Request changes and Reopen. Phase 4 gives
+    clients their own screens. On a phone a thread near the left edge is cut off, as upstream; phase 4
+    replaces it.
+14. Ready for review is refused (409) while an agent is still writing a frame on the page, rather than
+    asking the client about a page with a frame missing.
+15. A copy of a canvas starts with no page statuses.
+16. A review by a separate agent found seven defects (no client control, the note never shown, the approved
+    line only a native title, the older-comments cursor skipping threads, status copied with a canvas,
+    skipped frames ignored, stale before and after). All are fixed. Left for later: `(at, id)` paging
+    cursors for comments sharing a millisecond; replying to a thread only reached by paging; thread state
+    over MCP (phase 5); the comments panel's own client wording (phase 4).

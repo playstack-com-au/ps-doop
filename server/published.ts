@@ -6,7 +6,8 @@ import { composedHtml, wholeDocument } from './frameCompose.ts'
 import { store } from './store.ts'
 import { DOOP_ATTR } from '../shared/doopAttrs.ts'
 import { canvasPages, framePageId } from '../shared/pages.ts'
-import type { Canvas, ElementComment, Frame } from '../shared/types.ts'
+import type { Canvas, CanvasPageInfo, ElementComment, Frame } from '../shared/types.ts'
+import type { PageStatus } from '../shared/pageStatus.ts'
 
 /**
  * Published versions: what a client account is shown. Staff and agents work on the live
@@ -199,6 +200,12 @@ export function renderableSnapshot(row: Snapshot & { html: string }): Frame {
   return wholeDocument({ ...snapshotFrame(row), html: row.html })
 }
 
+/** A page as a client is handed it: its name, colour and where it stands. */
+export function clientPage({ id, name, background, status }: CanvasPageInfo): CanvasPageInfo {
+  const { byUserId: _, ...shown } = status ?? { state: undefined }
+  return { id, name, ...(background ? { background } : {}), ...(status ? { status: shown as PageStatus } : {}) }
+}
+
 /** The canvas as a client is handed it: its name, its pages and the published frames. No
  *  tokens, components, guides, members or anything else of the live canvas. */
 export function clientCanvas(canvas: Canvas, snapshots: Snapshot[]): Canvas {
@@ -207,11 +214,7 @@ export function clientCanvas(canvas: Canvas, snapshots: Snapshot[]): Canvas {
     name: canvas.name,
     createdAt: canvas.createdAt,
     updatedAt: Math.max(canvas.createdAt, ...snapshots.map((row) => row.publishedAt)),
-    pages: canvasPages(canvas).map((page) => ({
-      id: page.id,
-      name: page.name,
-      ...(page.background ? { background: page.background } : {}),
-    })),
+    pages: canvasPages(canvas).map(clientPage),
     frames: snapshots.map(snapshotFrame),
     role: 'comment',
     approver: false,

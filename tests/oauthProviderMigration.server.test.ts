@@ -65,6 +65,9 @@ const LATER_UNDO = [
   'ALTER TABLE "user" DROP COLUMN "client"',
   'ALTER TABLE "comments" DROP COLUMN "client_thread"',
   'ALTER TABLE "comments" DROP COLUMN "snapshot_id"',
+  'ALTER TABLE "comments" DROP COLUMN "state"',
+  'ALTER TABLE "comments" DROP COLUMN "changed_from"',
+  'ALTER TABLE "comments" DROP COLUMN "changed_to"',
 ]
 
 const HOUR = 60 * 60 * 1000

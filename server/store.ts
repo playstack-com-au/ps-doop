@@ -1,6 +1,7 @@
 import { nanoid } from 'nanoid'
 import { canvasPages, copyPageName, framePageId, pageFrames } from '../shared/pages.ts'
 import * as persist from './db/persist.ts'
+import { pageState, type PageStatus } from '../shared/pageStatus.ts'
 import type { CanvasRole, LinkAccess } from '../shared/canvasRole.ts'
 import { isCanvasElementHtml, pickPreviewFrame } from '../shared/canvasPreview.ts'
 import { MAX_GUIDES } from '../shared/guides.ts'
@@ -221,6 +222,39 @@ class Store {
 
   onAccessChanged(listener: (canvasId: string, teamChanged: boolean) => void) {
     this.accessListener = listener
+  }
+
+  /* told when a page's status changes by itself: an approved page was edited (server/actions.ts
+     sends the page list to the room) */
+  private pageStatusListener: (canvasId: string, pages: CanvasPageInfo[]) => void = () => {}
+
+  onPageStatus(listener: (canvasId: string, pages: CanvasPageInfo[]) => void) {
+    this.pageStatusListener = listener
+  }
+
+  /** Set a page's status (shared/pageStatus.ts), or clear it (null: not started). */
+  setPageStatus(canvasId: string, pageId: string, status: PageStatus | null) {
+    const canvas = this.canvases.get(canvasId)
+    if (!canvas) return undefined
+    const pages = canvasPages(canvas)
+    if (!pages.some((p) => p.id === pageId)) return undefined
+    requireBoundary('store.setPageStatus')
+    this.remember(canvas, ['pages'])
+    canvas.pages = pages.map((page) => {
+      if (page.id !== pageId) return page
+      const { status: _previous, ...rest } = page
+      return status ? { ...rest, status } : rest
+    })
+    this.saveCanvasLater(canvas)
+    return canvas.pages
+  }
+
+  /** The design of a page changed. One the client approved is in progress again: what they
+   *  approved is no longer what is there. */
+  private pageEdited(canvas: Canvas, pageId: string, by: string) {
+    if (pageState(canvasPages(canvas).find((page) => page.id === pageId)) !== 'approved') return
+    const pages = this.setPageStatus(canvas.id, pageId, { state: 'in_progress', by, at: Date.now() })
+    if (pages) this.pageStatusListener(canvas.id, pages)
   }
 
   /** A design edit landed: the canvas is as recent as it. */
@@ -910,7 +944,8 @@ class Store {
       createdAt: now,
       updatedAt: now,
       frames,
-      pages: canvasPages(source).map(({ startFrameId, ...page }) => {
+      /* a copy was approved by nobody: where each page stands starts over */
+      pages: canvasPages(source).map(({ startFrameId, status: _, ...page }) => {
         const start = startFrameId && frameIds.get(startFrameId)
         return start ? { ...page, startFrameId: start } : page
       }),
@@ -1055,12 +1090,13 @@ class Store {
        moves a flow start or recolours a page, which only setFlowStart and
        setPageBackground change */
     const current = canvasPages(canvas)
-    const merged = pages.map(({ startFrameId: _start, background: _background, ...page }) => {
+    const merged = pages.map(({ startFrameId: _start, background: _background, status: _status, ...page }) => {
       const kept = current.find((p) => p.id === page.id)
       return {
         ...page,
         ...(kept?.startFrameId ? { startFrameId: kept.startFrameId } : {}),
         ...(kept?.background ? { background: kept.background } : {}),
+        ...(kept?.status ? { status: kept.status } : {}),
       }
     })
     canvas.pages = merged
@@ -1755,6 +1791,7 @@ class Store {
       z: input.z ?? frontOf(frames) ?? now,
     }
     if (input.demo) frame.demo = true
+    else this.pageEdited(c, pageId, by)
     if (input.hidden) frame.hidden = true
     if (input.locked) frame.locked = true
     if (input.rotation) frame.rotation = input.rotation
@@ -1817,6 +1854,7 @@ class Store {
       patch = { ...patch, z: frontOf(pageFrames(c, patch.pageId)) ?? frame.z }
     Object.assign(frame, patch)
     if (patch.z !== undefined) c.frames.sort(byStack)
+    if (designChanged) this.pageEdited(c, framePageId(c, frame), by)
     // All writers (including streams, sync and restores) invalidate sign-off.
     if (designChanged && frame.approval?.status === 'ready_for_dev') {
       frame.approval = { ...frame.approval, status: 'needs_review' }
@@ -1884,6 +1922,7 @@ class Store {
     requireBoundary('store.deleteFrame')
     const [frame] = c.frames.splice(idx, 1)
     this.frameIndex.delete(frameId)
+    if (frame && !frame.demo) this.pageEdited(c, framePageId(c, frame), frame.updatedBy)
     recordUndo(() => {
       if (!frame || this.canvases.get(canvasId) !== c || this.frameIndex.has(frameId)) return
       c.frames.push(frame)

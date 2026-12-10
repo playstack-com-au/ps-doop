@@ -34,7 +34,9 @@ import {
   type Roster,
 } from '../shared/agents.ts'
 import { rosterFor, teamOfCanvas } from './customAgents.ts'
-import { canvasPages } from '../shared/pages.ts'
+import { canvasPages, framePageId } from '../shared/pages.ts'
+import { BRAND } from '../shared/brand.ts'
+import { MAX_STATUS_NOTE, TEAM_STATES, pageState, type PageState } from '../shared/pageStatus.ts'
 import { FRAME_COMMENT_SELECTOR, isCanvasComment, type CommentAnchorInput } from '../shared/comments.ts'
 import { isElementId } from '../shared/elementId.ts'
 import { parseRunnerPick, runnerKey, type RunnerPick } from '../shared/agentRunner.ts'
@@ -84,6 +86,7 @@ import type {
   Actor,
   Canvas,
   CanvasGuide,
+  CanvasPageInfo,
   ActorKind,
   ActivityItem,
   AgentTask,
@@ -125,6 +128,10 @@ export function wire(b: Broadcast, t: AgentTouch, rooms: () => Iterable<string> 
   send = b
   agentTouch = t
   openRooms = rooms
+  /* an approved page that is edited goes back to in progress by itself (store.pageEdited) */
+  store.onPageStatus((canvasId, pages) =>
+    broadcast(canvasId, { type: 'canvas:pages', pages, actor: resolveActor({ name: BRAND.company, kind: 'user' }) }),
+  )
 }
 
 /* ------------------------------------------------------------------ */
@@ -1602,7 +1609,10 @@ function postComment(
       ? { clientThread: true }
       : {}),
   }
-  prepend(commentLog, canvasId, comment)
+  /* never trimmed while the canvas is open: an open thread must not fall out of memory under
+     newer comments. An idle canvas gives its comments back, and reads them again as the newest
+     and every open thread (persist.readComments) */
+  prepend(commentLog, canvasId, comment, Infinity)
   stored.saveComment(comment)
   broadcast(canvasId, { type: 'comment', comment })
   const excerpt = clean.length > 80 ? clean.slice(0, 77) + '…' : clean
@@ -3159,6 +3169,111 @@ export function setFlowStart(canvasId: string, pageId: string, frameId: string |
   const pages = store.setFlowStart(canvasId, pageId, frameId)
   if (pages) broadcast(canvasId, { type: 'canvas:pages', pages, actor })
   return pages
+}
+
+export class PageStatusError extends Error {
+  readonly status: number
+  readonly code?: string
+  /** with `OPEN_COMMENTS`: how many of the client's threads on the page are still open */
+  readonly open?: number
+  constructor(status: number, message: string, code?: string, open?: number) {
+    super(message)
+    this.status = status
+    this.code = code
+    this.open = open
+  }
+}
+
+/** The client's threads still open on a page: what "N comments still open" counts. The
+ *  canvas's comments must be in memory. */
+function openClientThreads(canvas: Canvas, pageId: string): number {
+  return loadedComments(canvas.id).filter((c) => {
+    if (!c.clientThread || c.parentId || c.resolvedAt) return false
+    const frame = c.frameId ? store.getFrame(c.frameId) : undefined
+    return (frame ? framePageId(canvas, frame) : c.pageId) === pageId
+  }).length
+}
+
+/**
+ * Move a page to a status (shared/pageStatus.ts). The team (`canEdit`) sets not started, in
+ * progress and ready for review; anyone who may comment answers a page that is ready with
+ * changes requested (with a note, or at least one open comment of theirs) or approved (asked
+ * again, `confirm`, while comments are open), and may reopen an approved page. Ready for
+ * review publishes the page first: the client is asked about what it is then shown.
+ * Rejects with PageStatusError.
+ */
+export async function setPageStatus(
+  canvasId: string,
+  pageId: string,
+  input: { state: PageState; note?: string; confirm?: boolean },
+  who: { name: string; userId?: string; canEdit: boolean },
+  actor: Actor,
+): Promise<CanvasPageInfo[]> {
+  await loadComments(canvasId)
+  const canvas = store.getCanvas(canvasId)
+  const page = canvas && canvasPages(canvas).find((p) => p.id === pageId)
+  if (!canvas || !page) throw new PageStatusError(404, 'page not found')
+  const current = pageState(page)
+  const note = (input.note ?? '').trim().slice(0, MAX_STATUS_NOTE)
+  const { state } = input
+  if (TEAM_STATES.includes(state)) {
+    /* the client's one move among these: opening an approved page again */
+    const reopening = state === 'ready_for_review' && current === 'approved'
+    if (!who.canEdit && !reopening) throw new PageStatusError(403, `only ${BRAND.company} sets this status`)
+  } else {
+    if (current !== 'ready_for_review' && !(state === 'changes_requested' && current === 'approved'))
+      throw new PageStatusError(409, 'this page is not ready for review', 'NOT_READY')
+    const open = openClientThreads(canvas, pageId)
+    if (state === 'changes_requested' && !note && !open)
+      throw new PageStatusError(400, 'say what should change, or leave a comment first', 'NOTE_REQUIRED')
+    if (state === 'approved' && open && !input.confirm)
+      throw new PageStatusError(409, `${open} comment${open === 1 ? '' : 's'} still open`, 'OPEN_COMMENTS', open)
+  }
+  if (state === 'ready_for_review' && who.canEdit && current !== 'approved') {
+    const { publishPage } = await import('./published.ts')
+    const sent = await publishPage(canvasId, pageId, { name: who.name, userId: who.userId })
+    /* a frame an agent is still writing was left out: the client would be asked about less
+       than the page */
+    if (sent?.skipped.length)
+      throw new PageStatusError(409, 'a frame on this page is being written to: try again once it is done', 'BUSY')
+  }
+  const pages = store.setPageStatus(canvasId, pageId, {
+    state,
+    by: who.name,
+    ...(who.userId ? { byUserId: who.userId } : {}),
+    at: Date.now(),
+    ...(state === 'changes_requested' && note ? { note } : {}),
+  })
+  if (!pages) throw new PageStatusError(404, 'page not found')
+  broadcast(canvasId, { type: 'canvas:pages', pages, actor })
+  logActivity(canvasId, actor, `set “${page.name}” to ${state.replaceAll('_', ' ')}`)
+  return pages
+}
+
+/** Where a client's thread stands, set on its first comment: received (cleared), working on
+ *  it, or changed, with the frame's published versions before and after the fix. Undefined
+ *  for a thread clients are not shown, or one that is closed. */
+export async function setThreadState(
+  commentId: string,
+  state: 'received' | 'working' | 'changed',
+  change?: { from?: string; to?: string },
+): Promise<ElementComment | undefined> {
+  const found = await locateComment(commentId)
+  const root = found?.parentId ? loadedComment(found.parentId) : found
+  if (!root?.clientThread || root.resolvedAt) return undefined
+  const next = edit(root)
+  if (state === 'received') delete next.state
+  else next.state = state
+  /* the versions around a change belong to that change alone */
+  delete next.changedFrom
+  delete next.changedTo
+  if (state === 'changed' && change?.from && change.to) {
+    next.changedFrom = change.from
+    next.changedTo = change.to
+  }
+  stored.saveComment(root)
+  broadcast(root.canvasId, { type: 'comment', comment: root })
+  return root
 }
 
 /** Paint a page's canvas a colour of its own (or clear it); peers get the page list. */

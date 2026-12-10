@@ -6,10 +6,12 @@ import { DEFAULT_ROLE_NAME } from '../../shared/agents'
 import { useRoster } from '../hooks/use-roster'
 import { cn } from '@/lib/utils'
 import { canCommentOpenCanvas, canEditOpenCanvas, useStore } from '../lib/store'
-import { api } from '../lib/api'
+import { api, errorMessage } from '../lib/api'
 import { clientToWorld, dropComment, DRAG_THRESHOLD_PX } from '../lib/commentMove'
 import { Button } from './ui/button'
 import { Textarea } from './ui/textarea'
+import { Segmented, SegmentedItem } from './ui/segmented'
+import { StatusLabel } from './ui/status-label'
 import { CheckIcon, CommentIcon, LinkIcon, SparkIcon, SyncIcon } from './ui/icons'
 import { IconButton } from './ui/icon-button'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from './ui/context-menu'
@@ -52,6 +54,7 @@ export function CommentPin({
   top,
   onToggle,
   still = false,
+  lost = false,
   children,
 }: {
   /** root comment first, then its replies oldest → newest */
@@ -59,6 +62,8 @@ export function CommentPin({
   open: boolean
   left: number
   top: number
+  /** the element it was left on is gone: the pin sits on its frame and says so */
+  lost?: boolean
   onToggle: () => void
   /** a pin off the canvas (the prototype player): no drag to re-pin and no
    *  menu, both of which read the canvas's camera and layers */
@@ -218,6 +223,14 @@ export function CommentPin({
       title={`${root.from}: ${root.text}${thread.length > 1 ? t('stage.pinReplies', { count: thread.length - 1 }) : ''}`}
     >
       {agentItem?.failedAt ? '!' : working ? <SparkIcon size={14} /> : <CommentIcon size={14} />}
+      {lost && !showThread && (
+        <span
+          data-pin-lost
+          className="pointer-events-none absolute top-1/2 left-[calc(100%_+_6px)] -translate-y-1/2 rounded-tag bg-surface px-1.5 py-0.5 text-caption whitespace-nowrap text-ink-soft shadow-ring"
+        >
+          {t('stage.partChanged')}
+        </span>
+      )}
       {showThread &&
         (threadLayer
           ? createPortal(
@@ -388,6 +401,10 @@ export function CommentThread({
      access, and re-running an agent needs edit (the server holds both) */
   const canComment = useStore(canCommentOpenCanvas)
   const canEdit = useStore(canEditOpenCanvas)
+  /* "Not quite": the client answers a change in words instead of closing the thread */
+  const [answering, setAnswering] = useState(false)
+  const root = thread[0]
+  const verdictDue = root?.state === 'changed' && !canEdit && !answering
   const listRef = useRef<HTMLDivElement>(null)
   /* a long conversation opens (and grows) scrolled to its newest message */
   useEffect(() => {
@@ -400,7 +417,10 @@ export function CommentThread({
     setFailed(false)
     onReply(submitted, mentions)
       /* only clear what was sent — text typed meanwhile is a new draft */
-      .then(() => setReply((current) => (current === submitted ? '' : current)))
+      .then(() => {
+        setReply((current) => (current === submitted ? '' : current))
+        setAnswering(false)
+      })
       .catch(() => setFailed(true))
       .finally(() => setSending(false))
   }
@@ -444,7 +464,8 @@ export function CommentThread({
               <div className="mt-1 whitespace-pre-wrap break-words text-body text-ink">
                 <MentionText text={c.text} />
               </div>
-              {i === 0 && c.snapshotId && c.frameId && canEdit && (
+              {i === 0 && c.clientThread && <ThreadState comment={c} canEdit={canEdit} />}
+              {i === 0 && c.snapshotId && c.frameId && canEdit && c.state !== 'changed' && (
                 <VersionToggle canvasId={c.canvasId} frameId={c.frameId} snapshotId={c.snapshotId} />
               )}
               {c.failedAt ? (
@@ -467,10 +488,24 @@ export function CommentThread({
           )
         })}
       </div>
-      {canComment && (
+      {canComment && verdictDue && (
+        <div className="mt-2 flex items-center gap-1.5">
+          <Button size="pill" className="flex-1" onClick={() => setAnswering(true)}>
+            {t('stage.notQuite')}
+          </Button>
+          <Button variant="solid" size="pill" className="flex-1" onClick={onResolve}>
+            <CheckIcon size={12} />
+            {t('stage.looksGood')}
+          </Button>
+        </div>
+      )}
+      {canComment && !verdictDue && (
         <ThreadReply
           reply={reply}
-          placeholder={canEdit ? t('stage.replyAskAgent') : t('stage.replyEllipsis')}
+          autoFocus={answering}
+          placeholder={
+            answering ? t('stage.notQuitePlaceholder') : canEdit ? t('stage.replyAskAgent') : t('stage.replyEllipsis')
+          }
           failed={failed}
           sending={sending}
           onChange={setReply}
@@ -479,6 +514,97 @@ export function CommentThread({
         />
       )}
     </div>
+  )
+}
+
+const THREAD_STATE_LABEL = {
+  received: 'stage.threadReceived',
+  working: 'stage.threadWorking',
+  changed: 'stage.threadChanged',
+} as const
+
+/** Where a client's thread stands, under its first comment: received, working on it, or
+ *  changed, with a switch between the frame before and after the change. The team can say
+ *  it is working on a thread it has only received. */
+function ThreadState({ comment, canEdit }: { comment: ElementComment; canEdit: boolean }) {
+  const t = useT()
+  const state = comment.state ?? 'received'
+  const compared = state === 'changed' && comment.frameId && comment.changedFrom && comment.changedTo
+  return (
+    <div className="mt-1.5">
+      <div className="flex items-center justify-between gap-2 text-caption whitespace-nowrap">
+        <StatusLabel tone={state === 'changed' ? 'done' : 'muted'}>{t(THREAD_STATE_LABEL[state])}</StatusLabel>
+        {canEdit && state === 'received' && !comment.resolvedAt && (
+          <Button
+            size="inline"
+            variant="link"
+            onClick={() =>
+              api
+                .setThreadState(comment.id, 'working')
+                .catch((err: unknown) => useStore.getState().pushNotice(errorMessage(err, t('client.statusFailed'))))
+            }
+          >
+            {t('stage.markWorking')}
+          </Button>
+        )}
+      </div>
+      {compared && (
+        <BeforeAfter
+          canvasId={comment.canvasId}
+          frameId={comment.frameId!}
+          before={comment.changedFrom!}
+          after={comment.changedTo!}
+        />
+      )}
+    </div>
+  )
+}
+
+/** Before / After: while the thread is open the frame shows one of the two published versions
+ *  around the change (after first: what the client is asked to look at). */
+function BeforeAfter({
+  canvasId,
+  frameId,
+  before,
+  after,
+}: {
+  canvasId: string
+  frameId: string
+  before: string
+  after: string
+}) {
+  const t = useT()
+  const [side, setSide] = useState<'before' | 'after'>('after')
+  const [versions, setVersions] = useState<{ before: string; after: string } | null>(null)
+  useEffect(() => {
+    let gone = false
+    Promise.all([api.publishedVersion(canvasId, before), api.publishedVersion(canvasId, after)])
+      .then(([was, is]) => !gone && setVersions({ before: was.html, after: is.html }))
+      .catch(() => {})
+    return () => {
+      gone = true
+    }
+  }, [canvasId, before, after])
+  useEffect(() => {
+    if (!versions) return
+    useStore.getState().showVersion(frameId, versions[side])
+    return () => useStore.getState().showVersion(frameId, null)
+  }, [frameId, versions, side])
+  if (!versions) return null
+  return (
+    <Segmented
+      className="mt-1.5 w-full"
+      aria-label={t('stage.beforeAfter')}
+      value={side}
+      onValueChange={(next) => (next === 'before' || next === 'after') && setSide(next)}
+    >
+      <SegmentedItem value="before" className="flex-1 sm:flex-1">
+        {t('stage.before')}
+      </SegmentedItem>
+      <SegmentedItem value="after" className="flex-1 sm:flex-1">
+        {t('stage.after')}
+      </SegmentedItem>
+    </Segmented>
   )
 }
 
@@ -517,6 +643,7 @@ function VersionToggle({ canvasId, frameId, snapshotId }: { canvasId: string; fr
 /** The reply field and Resolve / Reply actions under an open thread. */
 function ThreadReply({
   reply,
+  autoFocus = false,
   placeholder,
   failed,
   sending,
@@ -525,6 +652,7 @@ function ThreadReply({
   onResolve,
 }: {
   reply: string
+  autoFocus?: boolean
   placeholder: string
   failed: boolean
   sending: boolean
@@ -551,6 +679,7 @@ function ThreadReply({
           ref={fieldRef}
           variant="bare"
           className="min-h-[38px] md:text-body"
+          autoFocus={autoFocus}
           value={reply}
           placeholder={placeholder}
           {...skillMenu.inputProps}

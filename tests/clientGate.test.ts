@@ -57,6 +57,7 @@ describe('the client route gate', () => {
       'POST /api/comments/:id/resolve',
       'POST /api/frames/:id/comments',
       'POST /api/invites/:id/accept',
+      'PUT /api/canvases/:id/pages/:id/status',
     ])
   })
 })

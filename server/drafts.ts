@@ -3,7 +3,7 @@ import { nanoid } from 'nanoid'
 import * as actions from './actions.ts'
 import { db } from './db/index.ts'
 import * as t from './db/schema.ts'
-import { publishFrames, type Publisher } from './published.ts'
+import { publishFrames, publishedFrame, type Publisher } from './published.ts'
 import { store } from './store.ts'
 import type { Draft, DraftInput } from '../shared/drafts.ts'
 
@@ -145,12 +145,19 @@ export function publishDraft(id: string, by: Publisher): Promise<{ draft: Draft;
       throw new DraftError(409, 'one of its frames is being written to: try again once the agent is done')
     if (open.reply && open.commentId && !(await actions.openThread(open.commentId)))
       throw new DraftError(409, 'the thread it answers was closed: reject this draft, or send the fix with a new one')
+    /* the thread's frame as the client has it now: the "before" of this change */
+    const answered = open.commentId ? await actions.comment(open.commentId) : undefined
+    const before = answered?.frameId ? await publishedFrame(open.canvasId, answered.frameId) : undefined
     const { publishId, snapshots } = await publishFrames(open.canvasId, open.frameIds, by)
     const reply = open.reply
       ? open.commentId
         ? await actions.replyToComment(open.commentId, open.reply, by.name, by.userId, 'user', actions.NO_MENTIONS)
         : await note(open, snapshots.find((row) => !row.removed)?.id, by)
       : undefined
+    if (answered) {
+      const after = snapshots.find((row) => row.frameId === answered.frameId && !row.removed)
+      await actions.setThreadState(answered.id, 'changed', after ? { from: before?.id, to: after.id } : undefined)
+    }
     const closed = await close(open, 'published', by.name, publishId)
     return { draft: closed, ...(reply ? { replyId: reply.id } : {}) }
   })

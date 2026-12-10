@@ -11,7 +11,7 @@ import {
   type RefObject,
 } from 'react'
 import type { ElementComment, Frame } from '../../shared/types'
-import { FRAME_COMMENT_SELECTOR, elementCommentPosition, isElementComment, isFrameComment } from '../../shared/comments'
+import { FRAME_COMMENT_SELECTOR, commentPinPlace, isElementComment } from '../../shared/comments'
 import { elementIdSelector } from '../../shared/elementId'
 import { api } from '../lib/api'
 import { posthog } from '../lib/posthog'
@@ -205,7 +205,7 @@ export function PrototypeComments({
       {commenting && (
         <div className="pointer-events-none absolute top-0 left-0 z-[4]" style={world} data-proto-comment="">
           {roots.map((c) => {
-            const pos = isFrameComment(c) ? { x: c.x, y: c.y } : elementCommentPosition(c, pinPos[c.id])
+            const pos = commentPinPlace(c, pinPos[c.id], { width, height })
             if (!pos) return null
             const open = openThread === c.id
             const thread = threadOf(c, frameComments)
@@ -217,6 +217,7 @@ export function PrototypeComments({
                 open={open}
                 left={pos.x}
                 top={pos.y}
+                lost={pos.lost}
                 onToggle={() => {
                   setCompose(null)
                   setOpenThread(open ? null : c.id)

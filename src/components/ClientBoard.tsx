@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { BoardDraft, BoardRow } from '../../shared/clientBoard'
 import { api, errorMessage } from '../lib/api'
 import { useT } from '../lib/i18n'
 import { navigate } from '../lib/navigate'
 import { timeAgo } from '../lib/time'
 import { PageStateTag } from './PageStatus'
+import { ConfirmDialog } from './ui/alert-dialog'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
 import { Card } from './ui/card'
@@ -21,36 +22,29 @@ import { Textarea } from './ui/textarea'
 export function ClientBoard() {
   const t = useT()
   const [rows, setRows] = useState<BoardRow[]>([])
-  const [failed, setFailed] = useState<string | null>(null)
+  const ticket = useRef(0)
+  /* only the newest read lands: a refetch begun before an action never puts a sent draft back */
   const load = useCallback(() => {
-    api
+    const mine = ++ticket.current
+    return api
       .clientBoard()
-      .then(setRows)
+      .then((read) => {
+        if (mine === ticket.current) setRows(read)
+      })
       .catch(() => {})
   }, [])
   useEffect(() => {
-    load()
-    window.addEventListener('focus', load)
-    return () => window.removeEventListener('focus', load)
+    void load()
+    const again = () => void load()
+    window.addEventListener('focus', again)
+    return () => window.removeEventListener('focus', again)
   }, [load])
 
   const queue = rows.flatMap((row) => row.drafts.map((draft) => ({ draft, canvas: row.name })))
   if (!rows.length) return null
 
-  /* one action on a draft: said when it fails, and the board read again either way */
-  const act = (work: Promise<unknown>) =>
-    work
-      .then(() => setFailed(null))
-      .catch((err: unknown) => setFailed(errorMessage(err, t('home.boardFailed'))))
-      .finally(load)
-
   return (
-    <div className="flex flex-col gap-8 px-4 pt-6 md:px-8 md:pt-8" data-client-board>
-      {failed && (
-        <p role="alert" className="text-body text-accent-ink">
-          {failed}
-        </p>
-      )}
+    <div className="flex flex-col gap-8 px-4 pt-6 pb-8 md:px-8 md:pt-8" data-client-board>
       {queue.length > 0 && (
         <section className="flex flex-col gap-3" aria-labelledby="board-to-check">
           <h2 id="board-to-check" className="flex items-baseline gap-2 text-heading font-semibold text-ink">
@@ -59,7 +53,7 @@ export function ClientBoard() {
           </h2>
           <div className="grid gap-3 xl:grid-cols-2">
             {queue.map(({ draft, canvas }) => (
-              <DraftCard key={draft.id} draft={draft} canvas={canvas} act={act} />
+              <DraftCard key={draft.id} draft={draft} canvas={canvas} reload={load} />
             ))}
           </div>
         </section>
@@ -92,16 +86,17 @@ function ClientRow({ row }: { row: BoardRow }) {
       onClick={() => navigate(`/c/${row.canvasId}`)}
     >
       <span className="flex min-w-0 flex-col gap-1 md:w-72 md:flex-none">
-        <span className="truncate text-copy font-medium text-ink">{row.name}</span>
-        <MetaLine className="whitespace-nowrap">
-          {t('home.boardOpenComments', { count: row.openComments })}
-          {row.waitingOn === 'us'
-            ? row.oldestUnanswered
-              ? t('home.boardWaitingUsSince', { since: timeAgo(row.oldestUnanswered) })
-              : t('home.boardWaitingUs')
-            : row.waitingOn === 'client'
-              ? t('home.boardWaitingClient')
-              : t('home.boardUpToDate')}
+        <span className="truncate text-copy font-medium text-ink" title={row.name}>
+          {row.name}
+        </span>
+        {/* what there is to do; whose move it is, is the tag's to say */}
+        <MetaLine className="flex-wrap">
+          {row.openComments > 0 && t('home.boardOpenComments', { count: row.openComments })}
+          {row.drafts.length > 0 && t('home.boardDraftsWaiting', { count: row.drafts.length })}
+          {row.waitingOn === 'us' &&
+            !!row.oldestUnanswered &&
+            t('home.boardWaitingUsSince', { since: timeAgo(row.oldestUnanswered) })}
+          {row.openComments === 0 && row.drafts.length === 0 && t('home.boardUpToDate')}
         </MetaLine>
       </span>
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -126,26 +121,25 @@ function ClientRow({ row }: { row: BoardRow }) {
 }
 
 /** One fix to check: the client's comment, each frame as the client has it beside how it is
- *  now, the reply, and what to do with it. */
-function DraftCard({
-  draft,
-  canvas,
-  act,
-}: {
-  draft: BoardDraft
-  canvas: string
-  act: (work: Promise<unknown>) => Promise<void>
-}) {
+ *  now, the reply, and what to do with it. Its buttons stay off until the board has been read
+ *  again, so a draft is never sent twice. */
+function DraftCard({ draft, canvas, reload }: { draft: BoardDraft; canvas: string; reload: () => Promise<void> }) {
   const t = useT()
   const [editing, setEditing] = useState(false)
   const [reply, setReply] = useState(draft.reply)
   const [busy, setBusy] = useState(false)
-  const run = (work: Promise<unknown>) => {
+  const [failed, setFailed] = useState<string | null>(null)
+  const [rejecting, setRejecting] = useState(false)
+  const run = (work: Promise<unknown>, then?: () => void) => {
     setBusy(true)
-    void act(work).finally(() => setBusy(false))
+    setFailed(null)
+    void work
+      .then(then, (err: unknown) => setFailed(errorMessage(err, t('home.boardFailed'))))
+      .then(reload)
+      .finally(() => setBusy(false))
   }
   return (
-    <Card className="flex flex-col gap-3 p-4" data-draft={draft.id}>
+    <Card className="flex flex-col gap-3 p-4" data-draft={draft.id} aria-busy={busy}>
       <header className="flex items-baseline justify-between gap-3">
         <Pressable
           layout="inline"
@@ -171,9 +165,10 @@ function DraftCard({
           <div className="grid grid-cols-2 gap-2">
             <Shot
               label={t('stage.before')}
+              name={frame.name}
               src={frame.published ? `/i/${frame.id}.png?published&v=${draft.id}` : null}
             />
-            <Shot label={t('stage.after')} src={`/i/${frame.id}.png?v=${frame.updatedAt}`} />
+            <Shot label={t('stage.after')} name={frame.name} src={`/i/${frame.id}.png?v=${frame.updatedAt}`} />
           </div>
         </figure>
       ))}
@@ -182,6 +177,7 @@ function DraftCard({
           variant="well"
           rows={3}
           autoFocus
+          disabled={busy}
           value={reply}
           aria-label={t('home.boardReply')}
           onChange={(e) => setReply(e.target.value)}
@@ -194,22 +190,22 @@ function DraftCard({
           </p>
         )
       )}
+      {failed && (
+        <p role="alert" className="text-body text-accent-ink">
+          {failed}
+        </p>
+      )}
       <footer className="flex flex-wrap items-center gap-2">
         {editing ? (
           <>
             <Button
               variant="primary"
-              size="sm"
               disabled={busy}
-              onClick={() => {
-                setEditing(false)
-                run(api.editDraft(draft.canvasId, draft.id, { reply }))
-              }}
+              onClick={() => run(api.editDraft(draft.canvasId, draft.id, { reply }), () => setEditing(false))}
             >
               {t('home.boardSave')}
             </Button>
             <Button
-              size="sm"
               disabled={busy}
               onClick={() => {
                 setEditing(false)
@@ -223,36 +219,58 @@ function DraftCard({
           <>
             <Button
               variant="primary"
-              size="sm"
               disabled={busy}
               data-send
               onClick={() => run(api.publishDraft(draft.canvasId, draft.id))}
             >
               {t('home.boardSend')}
             </Button>
-            <Button size="sm" disabled={busy} onClick={() => setEditing(true)}>
+            <Button
+              disabled={busy}
+              onClick={() => {
+                setReply(draft.reply)
+                setEditing(true)
+              }}
+            >
               {t('home.boardEdit')}
             </Button>
-            <Button size="sm" disabled={busy} onClick={() => run(api.rejectDraft(draft.canvasId, draft.id))}>
+            <Button disabled={busy} onClick={() => setRejecting(true)}>
               {t('home.boardReject')}
             </Button>
           </>
         )}
       </footer>
+      <ConfirmDialog
+        open={rejecting}
+        onOpenChange={setRejecting}
+        title={t('home.boardRejectTitle')}
+        description={t('home.boardRejectBody')}
+        confirmLabel={t('home.boardReject')}
+        onConfirm={() => run(api.rejectDraft(draft.canvasId, draft.id))}
+      />
     </Card>
   )
 }
 
-function Shot({ label, src }: { label: string; src: string | null }) {
+function Shot({ label, name, src }: { label: string; name: string; src: string | null }) {
   const t = useT()
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
   return (
     <div className="flex flex-col gap-1">
       <span className="text-caption text-ink-soft">{label}</span>
       <div className="grid aspect-[4/3] place-items-center overflow-hidden rounded-row bg-sub shadow-ring">
-        {src ? (
-          <img src={src} alt={label} loading="lazy" className="size-full object-contain" />
+        {src && failedSrc !== src ? (
+          <img
+            src={src}
+            alt={`${name}, ${label}`}
+            loading="lazy"
+            className="size-full object-contain"
+            onError={() => setFailedSrc(src)}
+          />
         ) : (
-          <span className="px-3 text-center text-caption text-ink-soft">{t('home.boardNotSentYet')}</span>
+          <span className="px-3 text-center text-caption text-ink-soft">
+            {src ? t('home.boardNoPicture') : t('home.boardNotSentYet')}
+          </span>
         )}
       </div>
     </div>

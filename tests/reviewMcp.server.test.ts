@@ -241,3 +241,59 @@ describe('the client board', () => {
     expect((await staff.put(`/api/canvases/${canvasId}/board-flag`, { notInLinear: 'no' })).status).toBe(400)
   })
 })
+
+describe('what the review tools refuse and leave alone', () => {
+  it('a page set to the state it has changes nothing: no event, nothing published again', async () => {
+    const before = (await events('page.status_changed')).length
+    /* the edit behind the last draft set the approved page in progress, with its own event */
+    expect((await events('page.status_changed')).at(-1)).toMatchObject({
+      page: { state: 'in_progress', from: 'approved' },
+    })
+    const again = await mcp<{ page: { status: { state: string } } }>('set_page_status', {
+      page_id: pageId,
+      state: 'in_progress',
+    })
+    expect(again.data.page.status.state).toBe('in_progress')
+    expect(await events('page.status_changed')).toHaveLength(before)
+  })
+
+  it('an account that may only comment writes nothing through them', async () => {
+    const viewer = await new Client(server).signUp('viewer@playstack.test', 'Vic Viewer')
+    await json(staff.post(`/api/canvases/${canvasId}/members`, { email: 'viewer@playstack.test', role: 'comment' }))
+    const staffKey = key
+    key = (await json<{ secret: string }>(viewer.post('/api/agent-keys', { name: 'viewer-agent' }))).secret
+    try {
+      const calls: [string, Record<string, unknown>][] = [
+        ['invite_to_canvas', { email: 'x@client.test', role: 'view' }],
+        ['set_page_status', { page_id: pageId, state: 'in_progress' }],
+        ['set_thread_state', { comment_id: 'any', state: 'working' }],
+        ['set_not_in_linear', { not_in_linear: true }],
+        ['save_draft', { frame_ids: [home], reply: 'hello' }],
+        ['publish', { page_id: pageId }],
+      ]
+      for (const [tool, args] of calls) expect((await mcp(tool, args)).isError, tool).toBe(true)
+      expect((await viewer.get('/api/client-board')).status).toBe(200)
+      expect(await json<unknown[]>(viewer.get('/api/client-board'))).toEqual([])
+    } finally {
+      key = staffKey
+    }
+  })
+
+  it('inviting an address that has an account adds it at once, put down to the inviter and its agent', async () => {
+    const before = (await events('invite.accepted')).length
+    const invited = await mcp<{ member: boolean }>('invite_to_canvas', {
+      email: 'viewer@playstack.test',
+      role: 'view',
+      agent_name: 'Flows',
+    })
+    /* already a member: its role is set, and nobody joined */
+    expect(invited.data.member).toBe(true)
+    expect(await events('invite.accepted')).toHaveLength(before)
+    await new Client(server).signUp('newcomer@playstack.test', 'Nia New')
+    await mcp('invite_to_canvas', { email: 'newcomer@playstack.test', role: 'view', agent_name: 'Flows' })
+    const joined = (await events('invite.accepted')).at(-1)!
+    expect(joined).toMatchObject({ invite: { email: 'newcomer@playstack.test', role: 'view' } })
+    expect(joined.actor.name).toBe('Sam Staff')
+    expect(joined.actor.agentKey).toBe((await events('drafts.published'))[0]!.actor.agentKey)
+  })
+})

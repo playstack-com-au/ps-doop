@@ -1244,7 +1244,18 @@ export function buildMcpServer(owner?: string, ownerId?: string, clientName?: st
 
   registerWebhookTools(server, { ownerId, canvasFor, noCanvas, arrive, text, err })
   registerFolderTools(server, { ownerId, canvasFor, noCanvas, text, err })
-  registerInviteTools(server, { ownerId, canvasFor, noCanvas, text, err })
+  registerInviteTools(server, {
+    ownerId,
+    canvasFor,
+    noCanvas,
+    text,
+    err,
+    causeFor: (agent) => ({
+      name: owner ?? '',
+      ...(ownerId ? { userId: ownerId } : {}),
+      agentKey: actorFrom(agent).agentKey,
+    }),
+  })
   registerReviewTools(server, { owner, ownerId, canvasFor, actorFrom, noCanvas, text, err })
 
   server.registerTool(

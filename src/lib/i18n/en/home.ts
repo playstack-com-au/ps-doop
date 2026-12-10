@@ -194,9 +194,7 @@ export const home = {
   boardClients: 'Clients',
   boardFailed: 'That did not go through. Try again.',
   boardOpenComments: { one: '{count} open comment', other: '{count} open comments' },
-  boardWaitingUs: 'Waiting on us',
   boardWaitingUsSince: 'Last comment {since}',
-  boardWaitingClient: 'Waiting on the client',
   boardUpToDate: 'Nothing waiting',
   boardTagUs: 'Waiting on us',
   boardTagClient: 'Waiting on client',
@@ -209,4 +207,8 @@ export const home = {
   boardSave: 'Save reply',
   boardCancel: 'Cancel',
   boardNotSentYet: 'Not sent to the client yet',
+  boardDraftsWaiting: { one: '{count} draft to check', other: '{count} drafts to check' },
+  boardRejectTitle: 'Reject this draft?',
+  boardRejectBody: 'The reply is discarded and nothing is sent. The changed frames stay as they are on the canvas.',
+  boardNoPicture: 'No picture',
 } as const

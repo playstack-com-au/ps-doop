@@ -3,7 +3,7 @@ import type { BoardDraft, BoardRow } from '../shared/clientBoard.ts'
 import { pageState } from '../shared/pageStatus.ts'
 import { canvasPages } from '../shared/pages.ts'
 import type { Canvas, ElementComment } from '../shared/types.ts'
-import { canvasRole, canvasesFor } from './access.ts'
+import { canvasesFor, canvasesHeld } from './access.ts'
 import * as actions from './actions.ts'
 import { db } from './db/index.ts'
 import * as t from './db/schema.ts'
@@ -37,13 +37,15 @@ export async function clientBoard(userId: string): Promise<BoardRow[]> {
   ])
   const shared = new Set(invited.map((row) => row.id))
   const flags = new Set(flagged.filter((row) => row.notInLinear).map((row) => row.canvasId))
-  const rows: BoardRow[] = []
-  for (const id of ids) {
-    const canvas = store.getCanvas(id)
-    if (!canvas || !(shared.has(id) || published.hasPublished(id))) continue
-    if ((await canvasRole(userId, canvas)) !== 'edit') continue
-    rows.push(await boardRow(canvas, flags.has(id)))
-  }
+  const client = ids.filter((id) => shared.has(id) || published.hasPublished(id))
+  /* the team's canvases: held for good at edit, never through a share link */
+  const held = await canvasesHeld(userId, client, 'edit')
+  const rows = await Promise.all(
+    client.flatMap((id) => {
+      const canvas = held.has(id) ? store.getCanvas(id) : undefined
+      return canvas ? [boardRow(canvas, flags.has(id))] : []
+    }),
+  )
   return rows.sort(byUrgency)
 }
 

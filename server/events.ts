@@ -1,3 +1,4 @@
+import { afterCommit } from './journal.ts'
 import type { Draft } from '../shared/drafts.ts'
 import type { PageState } from '../shared/pageStatus.ts'
 import type { Actor, ActorKind, AgentTask, CanvasPageInfo, ElementComment, Frame } from '../shared/types.ts'
@@ -74,6 +75,12 @@ const listeners = new Set<CanvasEventListener>()
 export function onCanvasEvent(listener: CanvasEventListener): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
+}
+
+/** Emit once the operation this runs in has committed (at once when none is open), so a
+ *  listener never hears of a write that was undone, nor before it is stored. */
+export function emitAfterCommit(canvasId: string, event: CanvasEvent): void {
+  afterCommit(() => emitCanvasEvent(canvasId, event))
 }
 
 export function emitCanvasEvent(canvasId: string, event: CanvasEvent): void {

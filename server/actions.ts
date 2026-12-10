@@ -81,7 +81,7 @@ import {
   type TokenResult,
   type TokenType,
 } from '../shared/designTokens.ts'
-import { emitCanvasEvent, type Cause } from './events.ts'
+import { emitAfterCommit, type Cause } from './events.ts'
 import type {
   Actor,
   Canvas,
@@ -173,7 +173,7 @@ const stored = {
     afterCommit(() => persist.saveGuidelineVersion(...args)),
 }
 
-const emitEvent: typeof emitCanvasEvent = (canvasId, event) => afterCommit(() => emitCanvasEvent(canvasId, event))
+const emitEvent = emitAfterCommit
 
 /** Work for the resident agents (a card, feedback, an @mention) is in: they hear once it is
  *  committed, and start from nothing, never inside the request that queued it. Dynamic
@@ -3231,6 +3231,8 @@ export async function setPageStatus(
   const current = pageState(page)
   const note = (input.note ?? '').trim().slice(0, MAX_STATUS_NOTE)
   const { state } = input
+  /* set to what it is: nothing changes, nothing is published again and no event is sent */
+  if (state === current && page.status && !note) return canvasPages(canvas)
   if (TEAM_STATES.includes(state)) {
     /* the client's one move among these: opening an approved page again */
     const reopening = state === 'ready_for_review' && current === 'approved'

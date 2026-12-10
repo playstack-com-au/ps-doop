@@ -197,9 +197,7 @@ export const home: Catalog['home'] = {
   boardClients: 'Clientes',
   boardFailed: 'Não deu certo. Tente de novo.',
   boardOpenComments: { one: '{count} comentário aberto', other: '{count} comentários abertos' },
-  boardWaitingUs: 'Aguardando a gente',
   boardWaitingUsSince: 'Último comentário {since}',
-  boardWaitingClient: 'Aguardando o cliente',
   boardUpToDate: 'Nada pendente',
   boardTagUs: 'Aguardando a gente',
   boardTagClient: 'Aguardando o cliente',
@@ -212,4 +210,8 @@ export const home: Catalog['home'] = {
   boardSave: 'Salvar resposta',
   boardCancel: 'Cancelar',
   boardNotSentYet: 'Ainda não enviado ao cliente',
+  boardDraftsWaiting: { one: '{count} rascunho para conferir', other: '{count} rascunhos para conferir' },
+  boardRejectTitle: 'Rejeitar este rascunho?',
+  boardRejectBody: 'A resposta é descartada e nada é enviado. Os frames alterados ficam como estão no canvas.',
+  boardNoPicture: 'Sem imagem',
 }

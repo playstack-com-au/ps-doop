@@ -290,3 +290,12 @@ that phase's pull request.
     can subscribe to only the answers.
 11. An approved page that goes back to In progress because someone edited it sends `page.status_changed`
     with the editor's name and no account id.
+12. Setting a page to the state it already has changes nothing: no event, and nothing is published again.
+    To publish a ready page again, use `publish` with the page.
+13. `invite.accepted` is put down to the invited account when it takes the invite up, and to the inviter
+    and its agent when an account of that address already existed and was added at once.
+14. Rejecting a draft asks first. Its buttons stay off until the board has been read again, so a draft
+    cannot be sent twice.
+15. Left for later: the board appearing after Home has drawn (it pushes the prompt down), rows as links for
+    opening in a new tab, an exit motion for a sent card, and the account id on the automatic "approved to
+    in progress" event, which the store does not have where that change is made.

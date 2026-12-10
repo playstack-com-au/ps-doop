@@ -43,6 +43,9 @@ the account and the agent's name), each `null` when there is none. Comment event
 `userId` and `frame.created` carries `agentKey` when known. A receiver that writes back to the
 canvas through its own account or agent key compares these and skips the events it caused.
 
+`invite.accepted` is put down to the invited account when it takes the invite up, and to the
+inviter (and its agent) when an existing account of that address was added at once.
+
 ## Delivery
 
 ```http

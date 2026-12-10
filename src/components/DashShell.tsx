@@ -154,7 +154,8 @@ export function AccountMenu({
         <DropdownMenuItem onSelect={() => navigate('/settings')}>
           <GearIcon size="rail" /> {t('shell.settings')}
         </DropdownMenuItem>
-        {me?.admin && (
+        {/* studio staff reach Admin → Clients there too (server/clients.ts) */}
+        {(me?.admin || me?.staff) && (
           <DropdownMenuItem onSelect={() => navigate('/admin')}>
             <ShieldIcon size="rail" /> {t('shell.admin')}
           </DropdownMenuItem>

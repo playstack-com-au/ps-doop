@@ -13,7 +13,7 @@ import { useMentionPeople } from '../hooks/use-mention-people'
 import { useRoster } from '../hooks/use-roster'
 import { useT } from '../lib/i18n'
 import { linkSegments } from '../lib/linkify'
-import { canEditOpenCanvas, useStore } from '../lib/store'
+import { canUseAgents, useStore } from '../lib/store'
 import { cn } from '@/lib/utils'
 import { Avatar } from './ui/avatar'
 import { Pressable } from './ui/pressable'
@@ -80,7 +80,7 @@ export function useMentionPicker({
   const people = useMentionPeople()
   const roster = useRoster()
   /* asking an agent takes edit access (the server refuses it otherwise) */
-  const canAskAgents = useStore(canEditOpenCanvas)
+  const canAskAgents = useStore(canUseAgents)
   const [caret, setCaret] = useState<number | null>(null)
   const [focused, setFocused] = useState(false)
   const [highlight, setHighlight] = useState(0)
@@ -285,7 +285,7 @@ function LinkedText({ text }: { text: string }) {
 export function useAgentMention(text: string, picked: readonly string[] = []): AgentRole | undefined {
   const people = useMentionPeople({ ask: false })
   const roster = useRoster()
-  const canAskAgents = useStore(canEditOpenCanvas)
+  const canAskAgents = useStore(canUseAgents)
   if (!canAskAgents) return undefined
   return mentionedRole(resolvePersonMentions(text, people, picked).roleText, roster)
 }

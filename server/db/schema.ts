@@ -201,6 +201,53 @@ export const canvasMembers = pgTable(
   (t) => [primaryKey({ columns: [t.canvasId, t.userId] })],
 )
 
+/** A client of the studio (server/clients.ts): a company whose people staff
+ *  put on the client's canvases. Only staff (STAFF_EMAIL_DOMAINS) make them,
+ *  in Admin → Clients. */
+export const clients = pgTable('clients', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  createdBy: text('created_by').notNull(),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+})
+
+/** The canvases a client's people are put on. A canvas belongs to one client
+ *  at most. */
+export const clientCanvases = pgTable(
+  'client_canvases',
+  {
+    clientId: text('client_id').notNull(),
+    canvasId: text('canvas_id').notNull(),
+    addedAt: bigint('added_at', { mode: 'number' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.clientId, t.canvasId] }), uniqueIndex('client_canvases_canvas_idx').on(t.canvasId)],
+)
+
+/** One person of a client, by email, with what they may do on the client's
+ *  canvases. `userId` is set once an account holds the address (at once when
+ *  one already does, else when they sign up and prove it); until then the row
+ *  is a pending invite, and the only way a non-staff address may sign up. */
+export const clientPeople = pgTable(
+  'client_people',
+  {
+    id: text('id').primaryKey(),
+    clientId: text('client_id').notNull(),
+    /** lowercased */
+    email: text('email').notNull(),
+    /** 'view' | 'comment' | 'edit' (shared/canvasRole.ts) */
+    role: text('role').notNull(),
+    userId: text('user_id'),
+    invitedBy: text('invited_by').notNull(),
+    invitedAt: bigint('invited_at', { mode: 'number' }).notNull(),
+    joinedAt: bigint('joined_at', { mode: 'number' }),
+  },
+  (t) => [
+    uniqueIndex('client_people_client_email_idx').on(t.clientId, t.email),
+    index('client_people_email_idx').on(t.email),
+    index('client_people_user_idx').on(t.userId),
+  ],
+)
+
 /** A folder in a workspace (shared/folders.ts, server/folders.ts). Who may
  *  open the canvases in it is set on its top-level folder: `access` for the
  *  workspace's other members plus folder_grants; a subfolder follows its

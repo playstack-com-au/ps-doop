@@ -1,6 +1,6 @@
 import { CAPTURE_PREFIX, pasteWebCapture } from '../lib/webCapture'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { canEditOpenCanvas, pickedSelectors, roleOf, useStore } from '../lib/store'
+import { canEditOpenCanvas, canUseAgents, pickedSelectors, roleOf, useStore } from '../lib/store'
 import { followPageInUrl } from '../lib/pageUrl'
 import { useCanvasDocumentTitle } from '../lib/canvasDocumentTitle'
 import { takeSideButtons } from '../lib/sideButtons'
@@ -12,7 +12,7 @@ import { canHideUi, hideUiHinted } from '../lib/hideUi'
 import { connect, disconnect, sendWs } from '../lib/ws'
 import { api, createCanvasBeside } from '../lib/api'
 import { navigate } from '../App'
-import { DoopMark } from '../components/Logo'
+import { DoopMark, PlyMark } from '../components/Logo'
 import {
   BarDivider,
   BarPill,
@@ -249,6 +249,9 @@ export function CanvasPage({
      arrives with the canvas (roleOf reads a missing canvas as edit) */
   const readOnly = useStore((s) => guest || !canEditOpenCanvas(s))
   const editorReady = useStore((s) => !guest && s.canvas?.id === canvasId && canEditOpenCanvas(s))
+  /* a client's account (server/clients.ts) edits where staff allowed it, but
+     has no agents, no Connect AI and no imports */
+  const clientAccount = useStore((s) => s.clientAccount)
   const isMobile = useIsMobile()
   const mobileGuest = guest && isMobile
   const [guestSheetExpanded, setGuestSheetExpanded] = useState(true)
@@ -656,7 +659,7 @@ export function CanvasPage({
   function openAgent() {
     const state = useStore.getState()
     /* the composer is an editor's: readers (and guests) have none */
-    if (guest || !state.canvas || !canEditOpenCanvas(state)) return
+    if (guest || !state.canvas || !canUseAgents(state)) return
     setShowActivity(true)
     if (state.uiHidden) state.toggleUiHidden()
     state.setPanelTab('tasks')
@@ -918,11 +921,12 @@ export function CanvasPage({
                 <Button
                   variant="bare"
                   size="icon-sm"
-                  className={barPillIconBtn}
+                  /* the studio's mark, at the brand's 40px minimum width */
+                  className={cn(barPillIconBtn, 'w-auto px-1.5 text-ink')}
                   aria-label={t('actions.mainMenu')}
                   title={t('actions.mainMenu')}
                 >
-                  <DoopMark size={14} />
+                  <PlyMark height={13} />
                 </Button>
               }
             />
@@ -957,7 +961,7 @@ export function CanvasPage({
         <div className="ml-auto flex flex-none items-center gap-2 max-md:hidden">
           {!guest && (
             <BarPill>
-              {!readOnly && (
+              {!readOnly && !clientAccount && (
                 <>
                   <Button
                     variant="bare"
@@ -1002,7 +1006,7 @@ export function CanvasPage({
           {/* the bar's one black action — it opens the MCP connection modal;
               an agent connected through a view or comment link could not
               change anything, so readers are not offered it */}
-          {!readOnly && (
+          {!readOnly && !clientAccount && (
             <Button
               variant="primary"
               className={cn(docked ? barPrimaryCompactBtn : barPrimaryBtn, 'shadow-ring')}
@@ -1014,7 +1018,7 @@ export function CanvasPage({
           )}
         </div>
         <div className="ml-auto hidden shrink-0 items-center gap-1.5 max-md:flex">
-          {!readOnly && (
+          {!readOnly && !clientAccount && (
             <Button
               variant="primary"
               className={cn(docked ? barPrimaryCompactBtn : barPrimaryBtn, 'shadow-ring')}
@@ -1113,7 +1117,7 @@ export function CanvasPage({
             {/* the presence pill in the bar already carries each agent's status
                 line; this per-agent stack is only for windows too narrow for it */}
             <WorkingNow style={{ left: chrome.left }} className="min-[1180px]:hidden" />
-            {!readOnly && (
+            {!readOnly && !clientAccount && (
               <ErrorBoundary>
                 <Onboarding canvasId={canvasId} />
               </ErrorBoundary>
@@ -1246,7 +1250,7 @@ export function CanvasPage({
                 >
                   <LayersIcon /> {t('canvas.layers')}
                 </Button>
-                {!readOnly && (
+                {!readOnly && !clientAccount && (
                   <Button
                     variant="ghost"
                     className="h-11 justify-start gap-2.5 border-line bg-surface px-4"
@@ -1362,13 +1366,15 @@ export function CanvasPage({
 
       {renaming && <RenameSelfModal current={me.name} onClose={() => setRenaming(false)} />}
       {/* ?connect=1 and ?import=1 can ask for these on any link; only an editor gets them */}
-      {showConnect && editorReady && <ConnectModal canvasId={canvasId} onClose={() => setShowConnect(false)} />}
+      {showConnect && editorReady && !clientAccount && (
+        <ConnectModal canvasId={canvasId} onClose={() => setShowConnect(false)} />
+      )}
       {presenting && <PresentMode frameId={presenting} onClose={() => setPresenting(null)} />}
       {paletteOpen && (
         <CommandPalette
           onClose={() => setPaletteOpen(false)}
           onAsk={
-            guest || readOnly
+            guest || readOnly || clientAccount
               ? null
               : (prompt) => {
                   useStore.getState().setComposerDraft(canvasId, prompt)
@@ -1426,7 +1432,7 @@ export function CanvasPage({
           onClose={() => setExporting(null)}
         />
       )}
-      {showImport && editorReady && (
+      {showImport && editorReady && !clientAccount && (
         <ImportModal
           canvasId={canvasId}
           installPass={ghInstallPass}

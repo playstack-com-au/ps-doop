@@ -128,6 +128,9 @@ const schema = {
   AUTH_IP_HEADERS: list({ default: [] }),
   AUTH_TRUSTED_PROXIES: list({ default: [] }),
   SIGNUP_EMAIL_DOMAINS: list({ default: [] }),
+  /* set = the studio's client portal (server/clients.ts): these domains are staff,
+     and every other account is a client that only reviews what it is put on */
+  STAFF_EMAIL_DOMAINS: list({ default: [] }),
   ADMIN_EMAILS: list({ default: [] }),
   REQUIRE_EMAIL_VERIFICATION: bool({ default: true }),
   OIDC_ISSUER: str({ default: undefined }),

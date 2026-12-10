@@ -154,6 +154,9 @@ export interface State {
   /** a signed-out guest's join was refused (a private canvas, or the owner
    *  turned the link off mid-visit) — App shows the sign-in form instead */
   signInRequired: boolean
+  /** the signed-in account is a client's (server/clients.ts, `/api/me`'s
+   *  `client`): it reviews, with no agents, whatever its role on a canvas */
+  clientAccount: boolean
   /** a reconnect revealed a newer client bundle on the server — offer a reload */
   updateReady: boolean
   /** frameId -> color, set briefly when a remote actor updates a frame */
@@ -222,6 +225,7 @@ export interface State {
   setConnected(v: boolean): void
   setCanvasNotFound(v: boolean): void
   setSignInRequired(v: boolean): void
+  setClientAccount(v: boolean): void
   setUpdateReady(v: boolean): void
   setPresences(list: Presence[]): void
   upsertPresence(p: Presence): void
@@ -461,6 +465,7 @@ export const useStore = create<State>((set, get) => ({
   connected: false,
   canvasNotFound: false,
   signInRequired: false,
+  clientAccount: false,
   updateReady: false,
   notice: null,
   flashes: {},
@@ -578,6 +583,7 @@ export const useStore = create<State>((set, get) => ({
   setConnected: (connected) => set({ connected }),
   setCanvasNotFound: (canvasNotFound) => set({ canvasNotFound }),
   setSignInRequired: (signInRequired) => set({ signInRequired }),
+  setClientAccount: (clientAccount) => set({ clientAccount }),
   setUpdateReady: (updateReady) => set({ updateReady }),
   setPresences: (list) =>
     set((s) => ({
@@ -1052,6 +1058,12 @@ export function roleOf(s: Pick<State, 'canvas'>): CanvasRole {
 /** May the caller change the open canvas? View and comment links may not. */
 export function canEditOpenCanvas(s: Pick<State, 'canvas'>): boolean {
   return roleAllows(roleOf(s), 'edit')
+}
+
+/** May the caller ask the open canvas's agents for work (the composer, an
+ *  agent @mention, Connect AI)? An editor, unless a client's account. */
+export function canUseAgents(s: Pick<State, 'canvas' | 'clientAccount'>): boolean {
+  return canEditOpenCanvas(s) && !s.clientAccount
 }
 
 /** May the caller comment on the open canvas? */

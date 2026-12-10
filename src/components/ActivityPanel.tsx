@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { AgentTask } from '../../shared/types'
-import { canEditOpenCanvas, useStore } from '../lib/store'
+import { canEditOpenCanvas, canUseAgents, useStore } from '../lib/store'
 import { api } from '../lib/api'
 import { authClient } from '../lib/auth'
 import { timeAgo } from '../lib/time'
@@ -78,8 +78,8 @@ export function ActivityPanel({
   resize?: PanelResize
 }) {
   const setTab = useStore((s) => s.setPanelTab)
-  const canEdit = useStore(canEditOpenCanvas)
-  /* someone who cannot edit sees the comments only (PanelTabButtons) */
+  /* someone who cannot edit, or a client's account (no agents), sees the comments only (PanelTabButtons) */
+  const canEdit = useStore(canUseAgents)
   const tab = useStore((s) => (canEdit ? s.panelTab : 'comments'))
   const [, tick] = useState(0)
   const openThreads = useOpenThreadCount()

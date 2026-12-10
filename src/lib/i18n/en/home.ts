@@ -54,6 +54,9 @@ export const home = {
   emptyTitle: 'Start your first canvas',
   emptyDescription:
     'A canvas is a shared space of live HTML frames — you design in the browser, your AI agents design through MCP, and everyone watches everything happen in real time.',
+  /* a client's account (server/clients.ts) with no canvas yet */
+  clientEmptyTitle: 'Nothing to review yet',
+  clientEmptyDescription: "Your Playstack team will add you to your designs. You'll get an email when they're ready.",
   createCanvas: '+ Create a canvas',
   nothingHere: 'Nothing here yet — try another scope.',
   createNewCanvasAria: 'Create a new canvas',

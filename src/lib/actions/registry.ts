@@ -259,7 +259,8 @@ export const ACTIONS: readonly CanvasAction[] = [
     menu: 'general',
     section: 0,
     keys: [mod('/', { global: true }), { key: '/' }],
-    enabled: () => !h()?.guest && editing(),
+    /* a client's account has no agents (server/clients.ts) */
+    enabled: () => !h()?.guest && editing() && !store().clientAccount,
     run: () => h()?.openAgent(),
   },
 
@@ -271,7 +272,7 @@ export const ACTIONS: readonly CanvasAction[] = [
     section: 0,
     keys: isDesktopShell() ? [NEW_CANVAS_SHORTCUT] : undefined,
     hintOnly: true,
-    enabled: () => !h()?.guest,
+    enabled: () => !h()?.guest && !store().clientAccount,
     run: () => h()?.newCanvas(),
   },
   {
@@ -279,7 +280,7 @@ export const ACTIONS: readonly CanvasAction[] = [
     label: 'actions.duplicateCanvas',
     menu: 'file',
     section: 0,
-    enabled: () => !h()?.guest,
+    enabled: () => !h()?.guest && !store().clientAccount,
     run: () => h()?.duplicateCanvas(),
   },
   {
@@ -297,7 +298,7 @@ export const ACTIONS: readonly CanvasAction[] = [
     menu: 'file',
     section: 1,
     edit: true,
-    enabled: () => !h()?.guest,
+    enabled: () => !h()?.guest && !store().clientAccount,
     run: () => h()?.openImport(),
   },
   {

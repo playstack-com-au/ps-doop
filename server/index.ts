@@ -103,6 +103,9 @@ import { isCanvasRole, isLinkAccess, roleAllows, type CanvasRole } from '../shar
 import { auth, initAuth, syncAdmins, getUserName, loginProvidersConfig } from './auth.ts'
 import { getInstanceSettings, hydrateInstanceSettings, loginPolicy } from './instanceSettings.ts'
 import { adminRouter } from './admin.ts'
+import { firstClientCanvasOf, isClientAccount, isStaff } from './clients.ts'
+import { clientsRouter } from './clientRoutes.ts'
+import { clientMayCall } from '../shared/clients.ts'
 import { communityRouter, parseListing, publishableFrames } from './community.ts'
 import { automationsRouter, startScheduler } from './automations.ts'
 import { startMcpTokenPrune } from './mcpTokens.ts'
@@ -1333,7 +1336,10 @@ app.get(FIRST_CANVAS_PATH, async (req, res) => {
   const landing = new URLSearchParams(connect.slice(1))
   if (method) landing.set(SIGNUP_PARAM, method)
   const query = landing.size ? `?${landing}` : ''
-  const canvasId = await firstCanvasOf(session.user.id)
+  /* a client's person lands on the canvas they were put on (server/clients.ts) */
+  const canvasId = isClientAccount(session.user)
+    ? await firstClientCanvasOf(session.user.id)
+    : await firstCanvasOf(session.user.id)
   res.redirect(canvasId ? `/c/${canvasId}${query}` : `/${query}`)
 })
 
@@ -1437,6 +1443,16 @@ app.use('/api', async (req, res, next) => {
   } catch (err) {
     next(err)
   }
+})
+
+/* A client's account (server/clients.ts) reviews the canvases staff put it
+   on and nothing else: no AI or agents, no canvases or workspaces of its own
+   (shared/clients.ts clientMayCall). Ahead of every route behind the gate, so
+   a new one is open to clients only once it is checked there. */
+app.use('/api', (req, res, next) => {
+  if (isClientAccount(req.user) && !clientMayCall(req.method, req.path))
+    return res.status(403).json({ error: 'not available on a client account', code: 'client_account' })
+  next()
 })
 
 mountEditorSessionRoutes(app)
@@ -1603,6 +1619,10 @@ app.get('/api/me', async (req, res) => {
     email,
     image: avatarUrl(image),
     admin: isAdmin(req.user),
+    /* the client portal (server/clients.ts): staff run Admin → Clients; a
+       client's account reviews what it was put on, with no AI */
+    staff: isStaff(req.user),
+    client: isClientAccount(req.user),
     /* 'team' while a member of a live paid workspace — the account menu's plan line */
     plan: workspaces.planFor(id),
     /* whether this server sells plans at all: no Upgrade anywhere without it */
@@ -1741,7 +1761,13 @@ const ROLE_DENIED: Record<CanvasRole, string> = {
    agent would make the edits the link withholds. Answers the 403 itself. */
 async function refuseAgentMention(req: express.Request, res: express.Response, canvasId: string, text: string) {
   const canvas = store.getCanvas(canvasId)
-  if (!mentionedRole(text, rosterFor(canvas)) || (canvas && (await canEditCanvas(req.user!.id, canvas)))) return false
+  if (!mentionedRole(text, rosterFor(canvas))) return false
+  /* a client's account talks to the studio, never to its agents, whatever its role (server/clients.ts) */
+  if (isClientAccount(req.user)) {
+    res.status(403).json({ error: 'agents are not available on a client account', code: 'client_account' })
+    return true
+  }
+  if (canvas && (await canEditCanvas(req.user!.id, canvas))) return false
   res.status(403).json({ error: 'asking an agent to change the canvas needs edit access' })
   return true
 }
@@ -1829,6 +1855,8 @@ app.get('/api/canvases/:id/skills', async (req, res) => {
   } satisfies CanvasSkills)
 })
 app.use('/api/admin', adminRouter)
+/* Admin → Clients: staff only (server/clientRoutes.ts) */
+app.use('/api/clients', clientsRouter)
 app.use('/api/community', communityRouter)
 app.use('/api/automations', automationsRouter)
 app.use('/api/integrations', integrationsRouter)

@@ -5,7 +5,7 @@ import { colorFor } from '../../shared/types'
 import { DEFAULT_ROLE_NAME } from '../../shared/agents'
 import { useRoster } from '../hooks/use-roster'
 import { cn } from '@/lib/utils'
-import { canCommentOpenCanvas, canEditOpenCanvas, useStore } from '../lib/store'
+import { canCommentOpenCanvas, canUseAgents, useStore } from '../lib/store'
 import { clientToWorld, dropComment, DRAG_THRESHOLD_PX } from '../lib/commentMove'
 import { Button } from './ui/button'
 import { Textarea } from './ui/textarea'
@@ -269,7 +269,8 @@ export function CommentComposer({
   /* @mention a resident agent to route the comment to it; without one the
      comment is a note for the humans in the room. Asking one takes edit. */
   const roster = useRoster()
-  const canAskAgents = useStore(canEditOpenCanvas)
+  /* a client's account asks no agent, whatever its role (server/clients.ts) */
+  const canAskAgents = useStore(canUseAgents)
   const mentioned = useAgentMention(text, mentions.picked(text))
   return (
     <div className="w-[240px] rounded-pill border border-line bg-surface p-2 shadow-pop animate-[chip-in_0.18s_ease]">
@@ -386,7 +387,8 @@ export function CommentThread({
   /* a view link reads the thread; replying and resolving need comment
      access, and re-running an agent needs edit (the server holds both) */
   const canComment = useStore(canCommentOpenCanvas)
-  const canEdit = useStore(canEditOpenCanvas)
+  /* re-running an agent and the @doop hint: an editor's, never a client's account's */
+  const canEdit = useStore(canUseAgents)
   const listRef = useRef<HTMLDivElement>(null)
   /* a long conversation opens (and grows) scrolled to its newest message */
   useEffect(() => {

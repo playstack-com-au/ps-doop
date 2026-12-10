@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
+import { inviteEmailFrom } from '../../shared/clients'
 import { authClient } from '../lib/auth'
 import { authErrorCode, authErrorMessage } from '../lib/authError'
 import { BrandMark } from '../components/ui/brand-mark'
@@ -257,9 +258,13 @@ export function AuthPage({
   const oidc = useOidcConfig()
   /* better-auth lands password-reset links on /auth/reset?token=… */
   const resetToken = location.pathname === '/auth/reset' ? new URLSearchParams(location.search).get('token') : null
-  const [mode, setMode] = useState<AuthMode>(resetToken ? 'reset' : (initialMode ?? 'signin'))
+  /* a client's invite link (server/clients.ts) opens on sign-up with the invited address in */
+  const [invitedEmail] = useState(() => inviteEmailFrom(location.search))
+  const [mode, setMode] = useState<AuthMode>(
+    resetToken ? 'reset' : (initialMode ?? (invitedEmail ? 'signup' : 'signin')),
+  )
   const [name, setNameField] = useState('')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(invitedEmail ?? '')
   const [password, setPassword] = useState('')
   const [emailChange] = useState(() => emailChangeLine(t))
   const [error, setError] = useState<string | null>(() => {

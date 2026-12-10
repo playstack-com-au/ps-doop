@@ -74,6 +74,9 @@ export function App() {
   const signInRequired = useStore((s) => s.signInRequired)
   const me = useMe(session?.user.id)
   const identifiedUserId = useRef<string | null>(null)
+  /* the canvas page reads it from the store (canUseAgents) */
+  const clientAccount = !!me?.client
+  useEffect(() => useStore.getState().setClientAccount(clientAccount), [clientAccount])
 
   useEffect(() => {
     const onPop = () => setRoute(location.pathname + location.search)
@@ -235,7 +238,7 @@ export function App() {
   ) : path === '/oauth/consent' ? (
     <OAuthConsent email={session.user.email} />
   ) : path.startsWith('/admin') ? (
-    <Admin />
+    <Admin admin={!!me?.admin} staff={!!me?.staff} />
   ) : path.startsWith('/settings') ? (
     <Settings />
   ) : path.startsWith('/community') ? (

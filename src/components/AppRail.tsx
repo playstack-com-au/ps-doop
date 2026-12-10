@@ -155,7 +155,7 @@ export function AppRail({
   children?: ReactNode
 }) {
   const t = useT()
-  const { feedback, upgrade } = useRailOffers()
+  const { feedback, upgrade, client } = useRailOffers()
   const [own, setOwn] = useState<RailLists | null>(() => lastLists)
   const needsOwn = canvases === undefined || workspaces === undefined
   useEffect(() => {
@@ -392,32 +392,42 @@ export function AppRail({
             ))}
         </div>
       ))}
-      <IconButton aria-label={t('rail.newWorkspace')} onClick={createWorkspace}>
-        <FolderPlusIcon size="rail" />
-      </IconButton>
-      <Rule />
-      <IconButton aria-label={t('rail.community')} on={active === 'community'} onClick={() => go('/community')}>
-        <WebIcon size="rail" />
-      </IconButton>
-      <IconButton aria-label={t('rail.automations')} on={active === 'automations'} onClick={() => go('/automations')}>
-        <WorkflowIcon size="rail" />
-      </IconButton>
-      <IconButton
-        aria-label={t('rail.integrations')}
-        on={active === 'integrations'}
-        onClick={() => go('/integrations')}
-      >
-        <BlocksIcon size="rail" />
-      </IconButton>
-      <Rule />
-      {agents.map((a) => (
-        <span key={a.name} className="grid size-8 place-items-center" title={a.name}>
-          <AgentTile name={a.name} />
-        </span>
-      ))}
-      <IconButton aria-label={t('rail.connectAgent')} onClick={connect}>
-        <CirclePlusIcon size="rail" />
-      </IconButton>
+      {/* a client's account (server/clients.ts) reviews what it was put on: no
+          workspaces of its own, no gallery, automations, integrations or agents */}
+      {!client && (
+        <>
+          <IconButton aria-label={t('rail.newWorkspace')} onClick={createWorkspace}>
+            <FolderPlusIcon size="rail" />
+          </IconButton>
+          <Rule />
+          <IconButton aria-label={t('rail.community')} on={active === 'community'} onClick={() => go('/community')}>
+            <WebIcon size="rail" />
+          </IconButton>
+          <IconButton
+            aria-label={t('rail.automations')}
+            on={active === 'automations'}
+            onClick={() => go('/automations')}
+          >
+            <WorkflowIcon size="rail" />
+          </IconButton>
+          <IconButton
+            aria-label={t('rail.integrations')}
+            on={active === 'integrations'}
+            onClick={() => go('/integrations')}
+          >
+            <BlocksIcon size="rail" />
+          </IconButton>
+          <Rule />
+          {agents.map((a) => (
+            <span key={a.name} className="grid size-8 place-items-center" title={a.name}>
+              <AgentTile name={a.name} />
+            </span>
+          ))}
+          <IconButton aria-label={t('rail.connectAgent')} onClick={connect}>
+            <CirclePlusIcon size="rail" />
+          </IconButton>
+        </>
+      )}
       {children ? (
         <>
           <Rule />
@@ -560,45 +570,51 @@ export function AppRail({
               )}
             </div>
           ))}
-          <DashNavItem density="rail" icon={<FolderPlusIcon size="rail" />} onClick={createWorkspace}>
-            {spaces.length ? t('rail.newWorkspace') : t('rail.createWorkspace')}
-          </DashNavItem>
+          {!client && (
+            <DashNavItem density="rail" icon={<FolderPlusIcon size="rail" />} onClick={createWorkspace}>
+              {spaces.length ? t('rail.newWorkspace') : t('rail.createWorkspace')}
+            </DashNavItem>
+          )}
         </nav>
       </DashSection>
 
-      <DashSection id="explore" label={t('rail.explore')}>
-        <nav className="flex flex-col gap-0.5">
-          <DashNavItem
-            density="rail"
-            icon={<WebIcon size="rail" />}
-            active={active === 'community'}
-            onClick={() => go('/community')}
-          >
-            {t('rail.community')}
-          </DashNavItem>
-        </nav>
-      </DashSection>
+      {!client && (
+        <>
+          <DashSection id="explore" label={t('rail.explore')}>
+            <nav className="flex flex-col gap-0.5">
+              <DashNavItem
+                density="rail"
+                icon={<WebIcon size="rail" />}
+                active={active === 'community'}
+                onClick={() => go('/community')}
+              >
+                {t('rail.community')}
+              </DashNavItem>
+            </nav>
+          </DashSection>
 
-      <DashSection id="resources" label={t('rail.resources')}>
-        <nav className="flex flex-col gap-0.5">
-          <DashNavItem
-            density="rail"
-            icon={<WorkflowIcon size="rail" />}
-            active={active === 'automations'}
-            onClick={() => go('/automations')}
-          >
-            {t('rail.automations')}
-          </DashNavItem>
-          <DashNavItem
-            density="rail"
-            icon={<BlocksIcon size="rail" />}
-            active={active === 'integrations'}
-            onClick={() => go('/integrations')}
-          >
-            {t('rail.integrations')}
-          </DashNavItem>
-        </nav>
-      </DashSection>
+          <DashSection id="resources" label={t('rail.resources')}>
+            <nav className="flex flex-col gap-0.5">
+              <DashNavItem
+                density="rail"
+                icon={<WorkflowIcon size="rail" />}
+                active={active === 'automations'}
+                onClick={() => go('/automations')}
+              >
+                {t('rail.automations')}
+              </DashNavItem>
+              <DashNavItem
+                density="rail"
+                icon={<BlocksIcon size="rail" />}
+                active={active === 'integrations'}
+                onClick={() => go('/integrations')}
+              >
+                {t('rail.integrations')}
+              </DashNavItem>
+            </nav>
+          </DashSection>
+        </>
+      )}
 
       {/* a page's own group keeps the drawer's contract: a pick puts it away */}
       <div
@@ -610,39 +626,41 @@ export function AppRail({
         {children}
       </div>
 
-      <DashSection id="agents" label={t('rail.agents')}>
-        <div className="flex flex-col gap-0.5">
-          {agents.map((a) => (
+      {!client && (
+        <DashSection id="agents" label={t('rail.agents')}>
+          <div className="flex flex-col gap-0.5">
+            {agents.map((a) => (
+              <DashNavItem
+                key={a.name}
+                as="div"
+                density="rail"
+                title={t('rail.agentCanvases', { count: a.canvases })}
+                icon={<AgentTile name={a.name} />}
+                trailing={
+                  a.lastAt > 0 && now - a.lastAt < LIVE_WINDOW ? (
+                    <Dot size="sm" className="bg-success" title={t('rail.workingNow')} />
+                  ) : (
+                    <span className="text-caption text-ink-faint">{a.lastAt > 0 ? timeAgo(a.lastAt) : ''}</span>
+                  )
+                }
+              >
+                {a.name}
+              </DashNavItem>
+            ))}
             <DashNavItem
-              key={a.name}
-              as="div"
               density="rail"
-              title={t('rail.agentCanvases', { count: a.canvases })}
-              icon={<AgentTile name={a.name} />}
-              trailing={
-                a.lastAt > 0 && now - a.lastAt < LIVE_WINDOW ? (
-                  <Dot size="sm" className="bg-success" title={t('rail.workingNow')} />
-                ) : (
-                  <span className="text-caption text-ink-faint">{a.lastAt > 0 ? timeAgo(a.lastAt) : ''}</span>
-                )
+              icon={
+                <span className="grid size-[18px] flex-none place-items-center">
+                  <CirclePlusIcon size="rail" />
+                </span>
               }
+              onClick={connect}
             >
-              {a.name}
+              {t('rail.connectAgent')}
             </DashNavItem>
-          ))}
-          <DashNavItem
-            density="rail"
-            icon={
-              <span className="grid size-[18px] flex-none place-items-center">
-                <CirclePlusIcon size="rail" />
-              </span>
-            }
-            onClick={connect}
-          >
-            {t('rail.connectAgent')}
-          </DashNavItem>
-        </div>
-      </DashSection>
+          </div>
+        </DashSection>
+      )}
 
       <RailFooter inDrawer={inDrawer} />
     </div>
@@ -690,12 +708,15 @@ function useRailOffers() {
           openFeedback()
         }
       : null,
-    upgrade: offersUpgrade(me)
-      ? () => {
-          setDrawer(false)
-          openUpgrade({ source: 'rail' })
-        }
-      : null,
+    upgrade:
+      offersUpgrade(me) && !me?.client
+        ? () => {
+            setDrawer(false)
+            openUpgrade({ source: 'rail' })
+          }
+        : null,
+    /* a client's account: the rail keeps to the canvases (server/clients.ts) */
+    client: !!me?.client,
   }
 }
 
@@ -707,12 +728,13 @@ function useRailOffers() {
  */
 export function RailFooter({ inDrawer = false }: { inDrawer?: boolean }) {
   const t = useT()
-  const { feedback, upgrade } = useRailOffers()
+  const { feedback, upgrade, client } = useRailOffers()
   return (
     <div className="mt-auto flex flex-col pt-4">
       {/* the desktop app, on a computer's browser only; the phone drawer
           leaves it to the App Store sheet */}
-      {!inDrawer && <NativeAppCard className="mb-3" />}
+      {/* the app's pitch is running agents beside the canvas: not for a client's account */}
+      {!inDrawer && !client && <NativeAppCard className="mb-3" />}
       {feedback && (
         <DashNavItem density="rail" className="mb-3" icon={<MegaphoneIcon size="rail" />} onClick={feedback}>
           {t('shell.feedback')}

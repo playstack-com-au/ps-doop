@@ -45,6 +45,7 @@ import {
   BookOpen,
   Brain,
   Building2,
+  Briefcase,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -338,6 +339,8 @@ export const AttachmentIcon = icon(Paperclip)
 export const BrainIcon = icon(Brain)
 /** a shared workspace — the org's building */
 export const BuildingIcon = icon(Building2)
+/* a studio's client: Admin → Clients */
+export const BriefcaseIcon = icon(Briefcase)
 export const CreditCardIcon = icon(CreditCard)
 export const LockIcon = icon(Lock)
 export const LockOpenIcon = icon(LockOpen)

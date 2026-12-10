@@ -1961,6 +1961,29 @@ data-doop-webfonts>` for the roster families the frame names and does not load i
   instance out. Env keeps secrets and provider wiring only. Tests: `instanceSettings.test.ts`, the
   policy cases in `authFormBrowser.test.ts`.
 
+- Client portal (Playstack; `shared/clients.ts`, `server/clients.ts`, `server/clientPortalAuth.ts`,
+  `server/clientRoutes.ts`, `src/components/ClientsAdmin.tsx`): on when `STAFF_EMAIL_DOMAINS` is set, off and
+  unchanged otherwise. Staff are instance admins and anyone at a staff domain; every other account is a client
+  account. Staff make a client in Admin → Clients (`/api/clients`, 404 to anyone but staff), put it on canvases
+  (a canvas belongs to one client at most) and add its people by email at `view`, `comment` (the default) or
+  `edit`. Tables `clients`, `client_canvases`, `client_people` (migration 0074). A person is a pending invite
+  until they sign up with that address; access is plain canvas membership (`store.addMember`,
+  `setMemberRole`, `removeMember`), so `canvasRole`, the room and the canvas list need nothing new. Removing
+  a person, a canvas or the client takes the membership away. An invite is claimed only by a proven address
+  (verified, or no mailer outside production), at sign-up or on verification (`claimInvites`), and the email
+  links to the canvas with `?invite=<email>`, which `AuthPage` opens on sign-up with the address filled in.
+  Sign-up is refused unless the address is invited, a staff one, or in `ADMIN_EMAILS` (`signupRefusal`, run
+  by better-auth's `user.validateUserInfo` for every way an account is made, and by the
+  `playstack-client-portal` plugin's before hooks so the form gets the reason): clients by password or
+  Microsoft, staff by Microsoft or OIDC once either is configured (staff password sign-in is then refused,
+  `signInRefusal`), Google, GitHub and Apple never (and hidden by `/api/oidc-config`). A client account gets
+  no first canvas, demo or default workspace. What a client account may call is `clientMayCall`: agents,
+  keys, model accounts, the composer's cards, imports, automations, integrations, billing and making
+  canvases or workspaces answer 403 `client_account` from a middleware behind the session gate, and an
+  `@agent` comment is refused even at `edit`. The browser reads `client` and `staff` from `/api/me`
+  (`clientAccount` in the store, `canUseAgents`) to hide the composer, the agent mentions, Import, Connect
+  AI, New canvas and the rail's agent, automation and community entries. Tests: `clients.test.ts`.
+
 - GitHub sign-in (`loadGithubConfig`, `fetchGithubIdentity` in `server/auth.ts`): on when
   `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are both set (an OAuth app, not the `GITHUB_APP_*`
   importer), reported as `github` by `GET /api/oidc-config`. The profile read is ours rather than

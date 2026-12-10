@@ -5,6 +5,7 @@ import { colorFor } from '../../shared/types'
 import { MAX_CANVAS_NAME } from '../../shared/pages'
 import { api, errorMessage, paywalledWorkspace } from '../lib/api'
 import { authClient } from '../lib/auth'
+import { useMe } from '../lib/me'
 import { useUserEvents } from '../hooks/use-user-events'
 import { navigate } from '../App'
 import { timeAgo } from '../lib/time'
@@ -129,6 +130,9 @@ export function Home() {
   /* the rail's "Ask Doop" and ⌘/ hand the keyboard to the composer */
   const [composerFocusAt, setComposerFocusAt] = useState(0)
   const { data: session } = authClient.useSession()
+  /* a client's account (server/clients.ts) sees the canvases it was put on:
+     no prompt box, no new canvases, imports or copies of its own */
+  const client = !!useMe(session?.user.id)?.client
   const t = useT()
 
   useEffect(() => {
@@ -182,7 +186,7 @@ export function Home() {
 
   /* ⌘N in the desktop app is the New canvas button; claimed again on every
      render, so the key files the canvas in the scope on screen */
-  useEffect(() => claimNewCanvas(createCanvas))
+  useEffect(() => (client ? undefined : claimNewCanvas(createCanvas)))
 
   /** The composer: a fresh canvas named after the brief, the brief queued as
    *  its first card, and the canvas opened so the drafts stream in on-screen.
@@ -447,31 +451,37 @@ export function Home() {
       <DashMain className="[background:var(--paper)]">
         <DashHeader variant="bare">
           <span className="flex-1" />
-          <Button variant="default" size="bar" disabled={starting} onClick={() => setImporting(true)}>
-            <UploadIcon width={15} height={15} className="text-ink-soft" /> {t('home.import')}
-          </Button>
-          <Button variant="primary" size="bar" onClick={createCanvas}>
-            <PlusIcon width={15} height={15} strokeWidth={1.75} />
-            <span className="max-md:hidden">{t('home.newCanvas')}</span>
-            <span className="hidden max-md:inline">{t('home.newShort')}</span>
-          </Button>
+          {!client && (
+            <>
+              <Button variant="default" size="bar" disabled={starting} onClick={() => setImporting(true)}>
+                <UploadIcon width={15} height={15} className="text-ink-soft" /> {t('home.import')}
+              </Button>
+              <Button variant="primary" size="bar" onClick={createCanvas}>
+                <PlusIcon width={15} height={15} strokeWidth={1.75} />
+                <span className="max-md:hidden">{t('home.newCanvas')}</span>
+                <span className="hidden max-md:inline">{t('home.newShort')}</span>
+              </Button>
+            </>
+          )}
         </DashHeader>
 
         <DashContent className="px-0 pt-0 md:px-0 md:pt-0">
-          <HomeHero
-            firstName={first}
-            busy={starting}
-            focusAt={composerFocusAt}
-            skillScope={scopedWorkspace ? { workspaceId: scopedWorkspace } : { personal: true }}
-            actions={{
-              onPrompt: promptCanvas,
-              onImport: () => setImporting(true),
-              onConnectAgents: () => setShowConnect(true),
-              onAutomations: () => navigate('/automations'),
-              onIntegrations: () => navigate('/integrations'),
-              onCommunity: () => navigate('/community'),
-            }}
-          />
+          {!client && (
+            <HomeHero
+              firstName={first}
+              busy={starting}
+              focusAt={composerFocusAt}
+              skillScope={scopedWorkspace ? { workspaceId: scopedWorkspace } : { personal: true }}
+              actions={{
+                onPrompt: promptCanvas,
+                onImport: () => setImporting(true),
+                onConnectAgents: () => setShowConnect(true),
+                onAutomations: () => navigate('/automations'),
+                onIntegrations: () => navigate('/integrations'),
+                onCommunity: () => navigate('/community'),
+              }}
+            />
+          )}
 
           <div className="px-4 pt-8 md:px-8 md:pt-10">
             {currentWorkspace && !currentWorkspace.active && (
@@ -631,12 +641,14 @@ export function Home() {
             {empty ? (
               <EmptyState
                 className="mt-5"
-                title={t('home.emptyTitle')}
-                description={t('home.emptyDescription')}
+                title={client ? t('home.clientEmptyTitle') : t('home.emptyTitle')}
+                description={client ? t('home.clientEmptyDescription') : t('home.emptyDescription')}
                 action={
-                  <Button variant="primary" onClick={createCanvas}>
-                    {t('home.createCanvas')}
-                  </Button>
+                  client ? undefined : (
+                    <Button variant="primary" onClick={createCanvas}>
+                      {t('home.createCanvas')}
+                    </Button>
+                  )
                 }
               />
             ) : canvases !== null && visible.length === 0 ? (
@@ -671,7 +683,7 @@ export function Home() {
                       canvas={c}
                       duplicating={duplicatingId === c.id}
                       onShare={() => share(c)}
-                      onDuplicate={() => duplicate(c)}
+                      onDuplicate={client ? undefined : () => duplicate(c)}
                       onRename={() => setRenameCanvas(c)}
                       onMove={workspaces.length && canManage(c) ? () => setMoveCanvas(c) : undefined}
                       onMoveToFolder={c.workspaceId && canManage(c) ? () => setFolderMove(c) : undefined}
@@ -679,7 +691,7 @@ export function Home() {
                     />
                   </Tile>
                 ))}
-                {canvases !== null && (
+                {canvases !== null && !client && (
                   <Pressable
                     className="grid min-h-[132px] place-items-center content-center gap-2.5 rounded-panel border border-dashed border-line p-6 text-body text-ink-faint transition-colors hover:border-ink-faint hover:text-ink xs:min-h-full"
                     aria-label={t('home.createNewCanvasAria')}
@@ -726,7 +738,7 @@ export function Home() {
                         compact
                         duplicating={duplicatingId === c.id}
                         onShare={() => share(c)}
-                        onDuplicate={() => duplicate(c)}
+                        onDuplicate={client ? undefined : () => duplicate(c)}
                         onRename={() => setRenameCanvas(c)}
                         onMove={workspaces.length && canManage(c) ? () => setMoveCanvas(c) : undefined}
                         onMoveToFolder={c.workspaceId && canManage(c) ? () => setFolderMove(c) : undefined}
@@ -978,7 +990,8 @@ function CanvasActions({
   compact?: boolean
   duplicating: boolean
   onShare: () => void
-  onDuplicate: () => void
+  /** unset for a client's account, which makes no copies */
+  onDuplicate?: () => void
   onRename: () => void
   onMove?: () => void
   /** file it in a folder of its workspace */
@@ -1007,9 +1020,11 @@ function CanvasActions({
         <DropdownMenuItem onSelect={onShare}>
           <ShareIcon className="size-4" /> {t('home.share')}
         </DropdownMenuItem>
-        <DropdownMenuItem disabled={duplicating} onSelect={onDuplicate}>
-          <CopyIcon className="size-4" /> {duplicating ? t('home.duplicating') : t('home.duplicate')}
-        </DropdownMenuItem>
+        {onDuplicate && (
+          <DropdownMenuItem disabled={duplicating} onSelect={onDuplicate}>
+            <CopyIcon className="size-4" /> {duplicating ? t('home.duplicating') : t('home.duplicate')}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onSelect={onRename}>
           <EditIcon className="size-4" /> {t('home.rename')}
         </DropdownMenuItem>

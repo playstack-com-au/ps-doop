@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { colorFor } from '../../shared/types'
-import { canCommentOpenCanvas, useStore } from '../lib/store'
+import { canCommentOpenCanvas, canUseAgents, useStore } from '../lib/store'
 import { api } from '../lib/api'
 import { posthog } from '../lib/posthog'
 import { timeAgo } from '../lib/time'
@@ -115,6 +115,8 @@ function ThreadRow({ thread }: { thread: CommentThreadGroup }) {
   const [failed, setFailed] = useState(false)
   const fieldRef = useRef<HTMLInputElement>(null)
   const mentions = useMentionPicker({ value: draft, onChange: setDraft, fieldRef })
+  /* the @doop hint is for whoever may ask an agent: never a client's account */
+  const askAgents = useStore(canUseAgents)
 
   /* fly to the pin (its frame, or its point on the canvas) and pop it — the
      pin shows the whole conversation, this row is the index entry */
@@ -247,7 +249,7 @@ function ThreadRow({ thread }: { thread: CommentThreadGroup }) {
               variant="bare"
               inputSize="auto"
               className="h-7 w-full min-w-0 rounded-row bg-surface px-2.5 shadow-ring focus:shadow-elevation-1-focus md:text-label"
-              placeholder={t('stage.replyPanelPlaceholder')}
+              placeholder={askAgents ? t('stage.replyPanelPlaceholder') : t('stage.replyEllipsis')}
               aria-label={t('stage.replyTo', { name: root.from })}
               value={draft}
               disabled={sending}

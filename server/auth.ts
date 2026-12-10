@@ -16,6 +16,8 @@ import { acceptInvites, joinDefaultWorkspace } from './workspaces.ts'
 import { getInstanceSettings } from './instanceSettings.ts'
 import { purgeUserData } from './accountDeletion.ts'
 import { mcpOAuthPlugins, ssoRedirectUri } from './mcpOAuth.ts'
+import { claimInvites, clientPortalOn, isClientAccount } from './clients.ts'
+import { clientPortalGuard, portalUserGate } from './clientPortalAuth.ts'
 import { createHash } from 'node:crypto'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import {
@@ -356,13 +358,16 @@ export function loginProvidersConfig(): {
   appleNative: boolean
 } {
   const apple = loadAppleConfig()
+  /* the client portal (server/clients.ts) signs in by password, Microsoft or
+     SSO only: the other providers are not offered, and refused if called */
+  const others = !clientPortalOn()
   return {
     ...oidcPublicConfig(),
-    google: loadGoogleConfig() !== null,
+    google: others && loadGoogleConfig() !== null,
     microsoft: loadMicrosoftConfig() !== null,
-    github: loadGithubConfig() !== null,
-    apple: apple?.web != null,
-    appleNative: apple?.appBundleIdentifier != null,
+    github: others && loadGithubConfig() !== null,
+    apple: others && apple?.web != null,
+    appleNative: others && apple?.appBundleIdentifier != null,
   }
 }
 
@@ -488,6 +493,9 @@ function buildAuth() {
   const github = loadGithubConfig()
   const apple = loadAppleConfig()
   const ipAddressConfig = loadIpAddressConfig()
+  /* with the client portal on, staff prove their address through Microsoft
+     or SSO once either is set up (server/clientPortalAuth.ts) */
+  const staffProviderReady = microsoft !== null || oidc !== null
   /* BETTER_AUTH_SECRET and BETTER_AUTH_URL are required in production; a
      missing one fails at boot in server/env.ts */
   const prod = env.isProduction
@@ -609,7 +617,9 @@ function buildAuth() {
         if (mayPromote({ email: user.email, emailVerified: true })) await promote(user.id, user.email)
         /* a verified address is the moment a workspace invite may be honoured */
         await acceptInvites(user.id, user.email)
-        await joinDefaultWorkspace(user.id, defaultWorkspaceId())
+        /* and the moment a client's people get its canvases (server/clients.ts) */
+        await claimInvites(user.id, user.email, true)
+        if (!isClientAccount(user)) await joinDefaultWorkspace(user.id, defaultWorkspaceId())
       },
       sendVerificationEmail: async ({ user, url, token }) => {
         /* the new address's link of an email change, where `user` already
@@ -624,6 +634,9 @@ function buildAuth() {
       },
     },
     user: {
+      /* the client portal's gate on making, linking and provider sign-ins
+         (server/clientPortalAuth.ts); allows everything with the portal off */
+      validateUserInfo: portalUserGate(staffProviderReady),
       /* the sign-in email of a verified account with a password: the current
          address approves, the new one verifies, guarded by emailChangeGuard
          below (server/emailChange.ts). Never updateEmailWithoutVerification. */
@@ -652,6 +665,13 @@ function buildAuth() {
             assertSignupDomainAllowed(user.email)
           },
           after: async (user) => {
+            /* a client's person (server/clients.ts) gets the canvases they were
+               put on, once the address is proven, and nothing of their own: no
+               first canvas, no demo, no default workspace */
+            if (isClientAccount(user)) {
+              await claimInvites(user.id, user.email, user.emailVerified)
+              return
+            }
             const first = (user.name || 'Your').split(/\s+/)[0]
             /* the rest of sign-up goes on when its row could not be stored: they start with none */
             const canvas = await store
@@ -706,6 +726,8 @@ function buildAuth() {
       ...mcpOAuthPlugins(),
       /* password, domain and signed-in checks around changing the sign-in email */
       emailChangeGuard({ allowedDomains: SIGNUP_EMAIL_DOMAINS }),
+      /* the client portal's early refusals: staff by password, uninvited sign-ups, other providers */
+      clientPortalGuard(staffProviderReady),
       admin({ impersonationSessionDuration: 15 * 60 }),
       /* oneTimeToken: how a Google / Microsoft / SSO sign-in finished in the
          system browser reaches the desktop app (src/lib/desktopAuth.ts). The

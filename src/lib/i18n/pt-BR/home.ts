@@ -55,6 +55,10 @@ export const home: Catalog['home'] = {
   emptyTitle: 'Comece seu primeiro canvas',
   emptyDescription:
     'Um canvas é um espaço compartilhado de frames HTML ao vivo — você desenha no navegador, seus agentes de IA desenham via MCP e todos acompanham tudo acontecer em tempo real.',
+  /* a client's account (server/clients.ts) with no canvas yet */
+  clientEmptyTitle: 'Nada para revisar ainda',
+  clientEmptyDescription:
+    'Sua equipe da Playstack vai adicionar você aos seus designs. Você vai receber um email quando estiverem prontos.',
   createCanvas: '+ Criar um canvas',
   nothingHere: 'Nada aqui ainda — tente outro filtro.',
   createNewCanvasAria: 'Criar um novo canvas',

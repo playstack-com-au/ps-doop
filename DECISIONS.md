@@ -128,3 +128,36 @@ that phase's pull request.
 4. The new data (pending invites, published snapshots, drafts) is read from Postgres when asked, like Doop's
    sync keys, with no copy in the server's memory. Page status and thread state ride on records Doop already
    holds in memory (the page list, the comment).
+
+### Phase 1
+
+1. A client is decided once, when the account is made, by what names the address. `ADMIN_EMAILS`, a
+   `SIGNUP_EMAIL_DOMAINS` domain or a workspace invite make it staff; a canvas invite alone makes it a client.
+   An account that already exists is never turned into a client by a later canvas invite, so staff who are
+   added to a client canvas stay staff.
+2. With `SIGNUP_INVITE_ONLY` (on in production, off in development so `bun run dev` stays open), an address
+   nothing names cannot make an account by any route: password, code, Google or Microsoft. Asking for a code
+   for such an address answers the same as for any other and sends nothing.
+3. The invite link is the invite row's id and an HMAC of it under `BETTER_AUTH_SECRET`. Nothing secret is
+   stored, the link can be shown again to whoever invited, and it never signs anyone in: the page it opens
+   only says who the canvas was shared with and sends that address a code.
+4. An invite is honoured where the address is proven: at creation for a code, Google or Microsoft sign-up
+   (they arrive verified), at the verification link for a password sign-up, and on the invite page for a
+   signed-in account of that address. One invite per canvas and address; inviting again restarts its 30 days.
+5. An address that already has an account is made a member at once, as Doop did, and still gets an invite
+   link, so `POST /api/canvases/:id/members` always answers with a link to pass on.
+6. Codes last 10 minutes and take 3 wrong tries (Better Auth's `emailOTP`, stored hashed). The page counts the
+   wrong tries itself so the third one already shows "Send a new code".
+7. A canvas the account cannot open and a canvas that does not exist show the same no-access screen ("Ask
+   Playstack for access"), so a guessed link learns nothing. A signed-out visitor still sees Doop's sign-in or
+   not-found card.
+8. The wrong-account screen is the invite page's: only there does the server know who the link was shared
+   with. A canvas link opened by the wrong account gets the no-access screen, which names the signed-in
+   address and offers Switch account.
+9. Share and comment emails are one switch, `NOTIFICATION_EMAILS`, off in production. It also turns off the
+   immediate @mention emails, which are part of the same module. Sign-in codes, verification, password reset
+   and email-change mail are always sent.
+10. Clients keep the editor page in this phase with the menu and Settings removed; the Agents panel still
+    shows as its Comments tab. Phase 4 replaces the client's canvas screen and makes comments their own panel.
+11. `shared/brand.ts` holds the product name and the few colours an email needs, since a mail client reads no
+    theme tokens. The app's own colours stay in `src/styles.css` (Phase 6).

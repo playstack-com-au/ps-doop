@@ -148,6 +148,10 @@ export async function boot(
         DOOP_WRITE_BOUNDARY: 'throw',
         /* POST /test/settle-writes, behind Server.settleWrites */
         DOOP_TEST_HOOKS: 'true',
+        /* open sign-up and the courtesy emails, as in development, also for a test that boots
+             the server in production mode; a test of either passes its own value */
+        SIGNUP_INVITE_ONLY: 'false',
+        NOTIFICATION_EMAILS: 'true',
         ...env,
       },
       /* the IPC channel is how stop() asks for a graceful shutdown (server/index.ts) */

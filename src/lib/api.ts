@@ -192,6 +192,20 @@ export interface CanvasMember {
   role?: CanvasRole
 }
 
+/** An invite nobody has taken up yet (server/canvasInvites.ts): the address has no account,
+ *  and `url` is the invite page to pass on to them. */
+export interface PendingInvite {
+  id: string
+  email: string
+  role: CanvasRole
+  name?: string
+  url: string
+  expiresAt: number
+}
+
+/** What inviting an address answers: the member it made, or the invite that waits for them. */
+export type InviteAnswer = (CanvasMember & { invite?: PendingInvite }) | { userId?: undefined; invite: PendingInvite }
+
 /** A write-only design-sync key: apps embed its secret in the doop-sync
  *  snippet to push their live screens onto this canvas. */
 export interface SyncKeyInfo {
@@ -673,7 +687,10 @@ export const api = {
   /* collaborators: the owner plus invited members */
   listMembers: (canvasId: string) => req<CanvasMember[]>(`/api/canvases/${canvasId}/members`),
   inviteMember: (canvasId: string, email: string, role: CanvasRole = 'edit') =>
-    req<CanvasMember>(`/api/canvases/${canvasId}/members`, { method: 'POST', body: JSON.stringify({ email, role }) }),
+    req<InviteAnswer>(`/api/canvases/${canvasId}/members`, { method: 'POST', body: JSON.stringify({ email, role }) }),
+  listInvites: (canvasId: string) => req<PendingInvite[]>(`/api/canvases/${canvasId}/invites`),
+  revokeInvite: (canvasId: string, inviteId: string) =>
+    req(`/api/canvases/${canvasId}/invites/${inviteId}`, { method: 'DELETE' }),
   setMemberRole: (canvasId: string, userId: string, role: CanvasRole) =>
     req(`/api/canvases/${canvasId}/members/${userId}`, { method: 'PATCH', body: JSON.stringify({ role }) }),
   removeMember: (canvasId: string, userId: string) =>

@@ -1,5 +1,5 @@
 import { createAuthClient } from 'better-auth/react'
-import { oneTimeTokenClient } from 'better-auth/client/plugins'
+import { emailOTPClient, oneTimeTokenClient } from 'better-auth/client/plugins'
 import { oauthProviderClient } from '@better-auth/oauth-provider/client'
 
 import { authorizeResumePath, signedQueryStale } from '../../shared/signInPath'
@@ -50,7 +50,8 @@ const freshAuthorizeQuery = {
  *  own query along with a sign-in when it is an agent's interrupted authorize
  *  request (signed by the server), so the server answers with where that
  *  request goes next. SSO needs no plugin: better-auth 1.7 signs a generic
- *  OAuth provider in through `signIn.social`, like Google. */
+ *  OAuth provider in through `signIn.social`, like Google. The email OTP plugin is the
+ *  6-digit sign-in code (src/components/CodeSignIn.tsx). */
 export const authClient = createAuthClient({
-  plugins: [oneTimeTokenClient(), freshAuthorizeQuery, oauthProviderClient()],
+  plugins: [oneTimeTokenClient(), emailOTPClient(), freshAuthorizeQuery, oauthProviderClient()],
 })

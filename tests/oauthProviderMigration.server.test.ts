@@ -30,8 +30,15 @@ const NEW_TABLES = [
    applies every migration newer than the journal's last row), so each must be undone here:
    a migration added after 0067 that creates a table lists it, and any other statement of one
    is taken back by `LATER_UNDO`. */
-/* 0071 made the folder and group tables */
-const LATER_TABLES = ['cli_agent_preferences', 'folder_grants', 'folders', 'user_group_members', 'user_groups']
+/* 0071 made the folder and group tables, 0074 the canvas invites */
+const LATER_TABLES = [
+  'cli_agent_preferences',
+  'folder_grants',
+  'folders',
+  'user_group_members',
+  'user_groups',
+  'canvas_invites',
+]
 /* 0069 swapped the activity index for one on (canvas_id, at); 0070 did the same for tasks and
    feedback, and added the index of open tasks */
 const LATER_UNDO = [
@@ -52,6 +59,8 @@ const LATER_UNDO = [
   'ALTER TABLE "canvases" DROP COLUMN "preview_frame_id"',
   /* 0073: why an image stays undescribed */
   'ALTER TABLE "assets" DROP COLUMN "describe_skipped"',
+  /* 0074: client accounts */
+  'ALTER TABLE "user" DROP COLUMN "client"',
 ]
 
 const HOUR = 60 * 60 * 1000

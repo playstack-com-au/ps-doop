@@ -18,6 +18,7 @@ import * as folders from './folders.ts'
 import { accessWrite, workspaceCanvasIds } from './accessReads.ts'
 import { countWorkspaceCanvases } from './canvasRows.ts'
 import { avatarUrl } from '../shared/avatar.ts'
+import { isClient } from './clients.ts'
 import { billedSeats, isBillingInterval, isWorkspaceActive, parseSeats } from '../shared/billing.ts'
 import type { BillingInterval, WorkspaceStatus } from '../shared/billing.ts'
 import { isLibraryPublishPolicy, isLinkSharingPolicy, isWorkspaceRole } from '../shared/types.ts'
@@ -571,6 +572,8 @@ export async function addMember(
   const ws = records.get(workspaceId)
   if (!ws) return false
   if (membersOf(workspaceId).has(userId)) return false
+  /* a client reviews canvases they were invited to and is never one of the team */
+  if (await isClient(userId)) return false
   const addedAt = Date.now()
   await accessWrite(
     db.insert(t.workspaceMembers).values({ workspaceId, userId, role, addedBy, addedAt }).onConflictDoNothing(),
@@ -705,6 +708,16 @@ async function acceptInvite(
     reconcileSeats(ws)
     folders.accessChanged(ws.id)
   }
+}
+
+/** Whether a workspace has invited this address: what makes a new account staff. */
+export async function hasInvite(email: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: t.workspaceInvites.id })
+    .from(t.workspaceInvites)
+    .where(eq(t.workspaceInvites.email, email.trim().toLowerCase()))
+    .limit(1)
+  return rows.length > 0
 }
 
 /** A new account with an invited email joins its workspaces on arrival.

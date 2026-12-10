@@ -2047,6 +2047,23 @@ data-doop-webfonts>` for the roster families the frame names and does not load i
   `update_folder`, `delete_folder` (refused while the folder holds canvases or subfolders), `move_canvas`,
   `delete_canvas` (`server/mcpFolders.ts`); who a folder is shared with and the groups stay in the app. Tests:
   `folders.server.test.ts`, `folderWrites.test.ts`.
+- Client accounts and canvas invites (`server/clients.ts`, `server/canvasInvites.ts`, `server/clientGate.ts`,
+  `src/pages/InvitePage.tsx`, `src/components/CodeSignIn.tsx`, `src/components/AccessScreens.tsx`): a canvas can be
+  shared with an address that has no account. `POST /api/canvases/:id/members` stores the invite (`canvas_invites`,
+  migration 0074, one per canvas and address, 30 days, read from Postgres with no copy in memory) and answers its
+  link, `/invite/<token>`: the row's id and an HMAC of it under the auth secret. The link signs nobody in; its page
+  says who the canvas was shared with and sends that address a 6-digit code (better-auth's `emailOTP`: 10 minutes,
+  3 tries, hashed; also offered on the sign-in page). The invite becomes a membership where the address is proven:
+  an account made verified (a code, Google, Microsoft), the verification link, or the invite page of a signed-in
+  account of that address (`POST /api/invites/:token/accept`, which answers 409 `WRONG_ACCOUNT` with both addresses
+  to anyone else). `user.client` marks an account made from a canvas invite alone (`newAccountKind` in
+  `server/auth.ts`; `ADMIN_EMAILS`, a `SIGNUP_EMAIL_DOMAINS` domain or a workspace invite make staff): no first
+  canvas, demo agent or workspace, `/api/me` says `client`, and `clientGate` right after the session gate answers
+  403 `CLIENT_ACCOUNT` to every route not in `CLIENT_ROUTES`. MCP authorize, consent and token are refused for a
+  client session, and `/mcp` for a client's token. `SIGNUP_INVITE_ONLY` (on in production) lets only named
+  addresses sign up; `NOTIFICATION_EMAILS` (off in production) switches the share and comment emails. Sessions
+  last 90 days. The code mail is HTML (`server/emailLayout.ts`, names and colours from `shared/brand.ts`). Tests:
+  `clientAccounts.server.test.ts`, `clientGate.test.ts`.
 - Canvas access: `canvasRole` in `server/access.ts` gives owners, members and workspace members
   edit, and share-link visitors the link's level (`none` / `view` / `comment` / `edit`). REST,
   the WebSocket room and MCP gate reads, comments and writes on it separately; spec in

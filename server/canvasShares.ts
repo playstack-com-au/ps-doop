@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { db } from './db/index.ts'
 import * as authSchema from './db/auth-schema.ts'
+import { env } from './env.ts'
 import { mailerConfigured, sendMail } from './mailer.ts'
 import { canvasLink } from './links.ts'
 import type { Canvas } from '../shared/types.ts'
@@ -30,7 +31,7 @@ export function shareEmail(
 }
 
 export async function emailShare(inviter: Person, inviteeId: string, canvas: Pick<Canvas, 'id' | 'name'>) {
-  if (!mailerConfigured) return
+  if (!mailerConfigured || !env.NOTIFICATION_EMAILS) return
   try {
     const [row] = await db
       .select({ name: authSchema.user.name, email: authSchema.user.email, banned: authSchema.user.banned })

@@ -5,14 +5,17 @@ import { fromNodeHeaders } from 'better-auth/node'
 import type { IncomingHttpHeaders } from 'node:http'
 import type { GithubProfile } from 'better-auth/social-providers'
 import { eq, inArray, or, isNull, ne, and, sql } from 'drizzle-orm'
-import { admin, genericOAuth, oneTimeToken } from 'better-auth/plugins'
+import { admin, emailOTP, genericOAuth, oneTimeToken } from 'better-auth/plugins'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { db } from './db/index.ts'
 import * as authSchema from './db/auth-schema.ts'
 import { store } from './store.ts'
 import * as demo from './demo.ts'
 import { mailerConfigured, sendMail } from './mailer.ts'
-import { acceptInvites, joinDefaultWorkspace } from './workspaces.ts'
+import { acceptInvites, hasInvite, joinDefaultWorkspace } from './workspaces.ts'
+import { acceptCanvasInvites, hasOpenInvite } from './canvasInvites.ts'
+import { signInCodeMail } from './emailLayout.ts'
+import { BRAND } from '../shared/brand.ts'
 import { getInstanceSettings } from './instanceSettings.ts'
 import { purgeUserData } from './accountDeletion.ts'
 import { mcpOAuthPlugins, ssoRedirectUri } from './mcpOAuth.ts'
@@ -74,6 +77,14 @@ function mayPromote(user: { email: string; emailVerified: boolean }): boolean {
   if (mailerConfigured) return false // verification is possible — wait for it
   return !env.isProduction
 }
+
+/** How long a browser stays signed in. */
+const SESSION_DAYS = 90
+const CODE_MINUTES = 10
+
+/* sign-up goes on when an invite could not be taken up: the invite page takes it up again */
+const inviteNotTaken = (userId: string) => (error: unknown) =>
+  console.error(`[auth] canvas invites not taken up for ${userId}`, error)
 
 function defaultWorkspaceId(): string | null {
   return getInstanceSettings().defaultWorkspaceId
@@ -467,6 +478,52 @@ function assertSignupDomainAllowed(email: string): void {
   })
 }
 
+/**
+ * Who a new account is. With SIGNUP_INVITE_ONLY, an address signs up only when something
+ * names it: ADMIN_EMAILS, a SIGNUP_EMAIL_DOMAINS domain or a workspace invite make it staff;
+ * a canvas invite alone makes it a client (server/clients.ts). Without it, anyone the domain
+ * rule lets in is staff, and a canvas invite still makes a client.
+ */
+async function newAccountKind(email: string): Promise<{ client: boolean; name?: string }> {
+  const lowered = email.toLowerCase()
+  const domain = lowered.slice(lowered.lastIndexOf('@') + 1)
+  const named = ADMIN_EMAILS.includes(lowered) || SIGNUP_EMAIL_DOMAINS.includes(domain) || (await hasInvite(lowered))
+  if (named) return { client: false }
+  const invite = await hasOpenInvite(lowered)
+  if (invite) return { client: true, ...(invite.name ? { name: invite.name } : {}) }
+  /* said before the domain rule, whose message would name the team's domains to a stranger */
+  if (env.SIGNUP_INVITE_ONLY)
+    throw new APIError('BAD_REQUEST', {
+      code: 'SIGNUP_INVITE_ONLY',
+      message: `You need an invite to sign in. Ask ${BRAND.company} for access.`,
+    })
+  assertSignupDomainAllowed(email)
+  return { client: false }
+}
+
+/** Whether a sign-in code may go to an address: it has an account, or it could make one. */
+async function maySendCode(email: string): Promise<boolean> {
+  const [account] = await db
+    .select({ id: authSchema.user.id })
+    .from(authSchema.user)
+    .where(eq(authSchema.user.email, email.toLowerCase()))
+  if (account) return true
+  return newAccountKind(email).then(
+    () => true,
+    () => false,
+  )
+}
+
+/** What to call someone who signed up without saying: the part of the address before the @,
+ *  its separators read as spaces. */
+function nameFromEmail(email: string): string {
+  const words = email
+    .slice(0, email.indexOf('@'))
+    .split(/[._+-]+/)
+    .filter(Boolean)
+  return words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') || email
+}
+
 /* Which request header holds the client IP, for Better Auth's per-client rate limits.
    Unset, it reads only a single-hop X-Forwarded-For; behind a proxy that adds hops
    (Fly, Cloudflare, Railway) it finds no IP and every visitor shares one bucket.
@@ -499,6 +556,8 @@ function buildAuth() {
     /* the provider tokens a social or SSO sign-in leaves on its account row,
        sealed with the auth secret; doop never reads them back */
     account: { encryptOAuthTokens: true },
+    /* a client comes back to a review weeks apart: 90 days, renewed by use at most daily */
+    session: { expiresIn: SESSION_DAYS * 24 * 60 * 60, updateAge: 24 * 60 * 60 },
     ...(ipAddressConfig && { advanced: { ipAddress: ipAddressConfig } }),
     /* prod: the public origin, plus any extras from env, plus Apple when its
        web flow is on: Apple returns the authorization code by POSTing a form
@@ -607,6 +666,8 @@ function buildAuth() {
         const changed = await completedEmailChange(request)
         if (changed) announceEmailChange(user, changed.from)
         if (mayPromote({ email: user.email, emailVerified: true })) await promote(user.id, user.email)
+        await acceptCanvasInvites(user.id, user.email).catch(inviteNotTaken(user.id))
+        if ((user as { client?: boolean }).client) return
         /* a verified address is the moment a workspace invite may be honoured */
         await acceptInvites(user.id, user.email)
         await joinDefaultWorkspace(user.id, defaultWorkspaceId())
@@ -624,6 +685,8 @@ function buildAuth() {
       },
     },
     user: {
+      /* set by the create hook alone (newAccountKind), never by a request */
+      additionalFields: { client: { type: 'boolean', required: false, defaultValue: false, input: false } },
       /* the sign-in email of a verified account with a password: the current
          address approves, the new one verifies, guarded by emailChangeGuard
          below (server/emailChange.ts). Never updateEmailWithoutVerification. */
@@ -649,9 +712,21 @@ function buildAuth() {
       user: {
         create: {
           before: async (user) => {
-            assertSignupDomainAllowed(user.email)
+            const kind = await newAccountKind(user.email)
+            /* a code sign-up brings no name */
+            const name = user.name?.trim() || kind.name || nameFromEmail(user.email)
+            return { data: { ...user, name, client: kind.client } }
           },
           after: async (user) => {
+            /* a proven address takes up its canvas invites: a code, Google and Microsoft sign-up
+               arrive verified, so this is the moment for them; a password sign-up proves it
+               later (afterEmailVerification). Without a mailer nobody can verify, and only
+               local development takes the address at face value, as for workspace invites. */
+            const proven = user.emailVerified || (!mailerConfigured && !env.isProduction)
+            if (proven) await acceptCanvasInvites(user.id, user.email).catch(inviteNotTaken(user.id))
+            /* a client reviews what they were invited to: no canvas of their own, no demo
+               agent, no workspace, no admin role */
+            if ((user as { client?: boolean }).client) return
             const first = (user.name || 'Your').split(/\s+/)[0]
             /* the rest of sign-up goes on when its row could not be stored: they start with none */
             const canvas = await store
@@ -713,6 +788,19 @@ function buildAuth() {
          session's cookie. Single use, hashed at rest, two minutes to live —
          it travels through a doop:// URL that lands in browser history. */
       oneTimeToken({ storeToken: 'hashed', expiresIn: 2 }),
+      /* a 6-digit code by email: how a client signs in from an invite page, and anyone from
+         the sign-in page. Ten minutes to use it and three tries, after which the page offers
+         a new one. An address that could not sign up is sent nothing, and told nothing. */
+      emailOTP({
+        otpLength: 6,
+        expiresIn: CODE_MINUTES * 60,
+        allowedAttempts: 3,
+        storeOTP: 'hashed',
+        sendVerificationOTP: async ({ email, otp, type }) => {
+          if (type === 'sign-in' && !(await maySendCode(email))) return
+          await sendMail(signInCodeMail(email, otp, CODE_MINUTES))
+        },
+      }),
       ...(oidc
         ? [
             genericOAuth({

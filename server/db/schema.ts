@@ -201,6 +201,36 @@ export const canvasMembers = pgTable(
   (t) => [primaryKey({ columns: [t.canvasId, t.userId] })],
 )
 
+/** An invitation to one canvas, by email (server/canvasInvites.ts). It is kept
+ *  whether or not the address has an account: for one that has none it is the
+ *  pending membership, honoured when an account with that address, verified, is
+ *  created or signs in; for every invite it is the invite page's link, which opens
+ *  until `expires_at` and signs nobody in: it only names the canvas and the address.
+ *  The link's token is derived from the row (server/canvasInvites.ts), so nothing
+ *  secret is stored. Cold path, no in-memory mirror. */
+export const canvasInvites = pgTable(
+  'canvas_invites',
+  {
+    id: text('id').primaryKey(),
+    canvasId: text('canvas_id').notNull(),
+    /** lowercased */
+    email: text('email').notNull(),
+    /** 'view' | 'comment' | 'edit' */
+    role: text('role').notNull(),
+    /** what to call the person until they say otherwise; null = from the address */
+    name: text('name'),
+    invitedBy: text('invited_by').notNull(),
+    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+    expiresAt: bigint('expires_at', { mode: 'number' }).notNull(),
+    /** when the membership was made; null = still pending */
+    acceptedAt: bigint('accepted_at', { mode: 'number' }),
+  },
+  (t) => [
+    uniqueIndex('canvas_invites_canvas_email_idx').on(t.canvasId, t.email),
+    index('canvas_invites_email_idx').on(t.email),
+  ],
+)
+
 /** A folder in a workspace (shared/folders.ts, server/folders.ts). Who may
  *  open the canvases in it is set on its top-level folder: `access` for the
  *  workspace's other members plus folder_grants; a subfolder follows its

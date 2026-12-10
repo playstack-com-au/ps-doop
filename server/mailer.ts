@@ -26,6 +26,8 @@ interface Mail {
   to: string
   subject: string
   text: string
+  /** the designed form (server/emailLayout.ts); the text goes out beside it */
+  html?: string
   replyTo?: string
 }
 
@@ -49,6 +51,7 @@ export async function sendMail(opts: Mail) {
     to: opts.to,
     subject: opts.subject,
     text: opts.text,
+    html: opts.html,
     replyTo: opts.replyTo,
   })
 }

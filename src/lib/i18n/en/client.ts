@@ -49,6 +49,7 @@ export const client = {
   requestChanges: 'Request changes',
   reopen: 'Reopen',
   approvedBy: 'Approved by {name}, {date}',
+  changesBy: 'Changes requested by {name}, {date}',
   requestTitle: 'What should change?',
   requestLede: 'Your note goes to {company}, along with any comments you’ve left on this page.',
   requestNoteNeeded: 'Add a note, or leave a comment on the page first.',

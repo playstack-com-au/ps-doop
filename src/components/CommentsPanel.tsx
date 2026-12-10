@@ -73,17 +73,22 @@ export function CommentsPanel() {
 function OlderComments() {
   const t = useT()
   const canvasId = useStore((s) => s.canvas?.id)
-  const oldest = useStore((s) => s.comments.reduce((at, c) => Math.min(at, c.at), Infinity))
-  const enough = useStore((s) => s.comments.length >= 100)
+  const any = useStore((s) => s.comments.length > 0)
+  /* where the next page starts: the oldest comment a page has brought, not the oldest in the
+     store, which also holds every open thread however old. The first page starts from now
+     (what is already here is skipped by id), so nothing between is passed over */
+  const [before, setBefore] = useState<number | null>(null)
   const [state, setState] = useState<'idle' | 'loading' | 'done'>('idle')
-  if (!canvasId || !enough || state === 'done') return null
+  if (!canvasId || !any || state === 'done') return null
   const load = () => {
     setState('loading')
     api
-      .olderComments(canvasId, oldest)
+      .olderComments(canvasId, before ?? Date.now() + 60_000)
       .then(({ comments, more }) => {
         const { upsertComment } = useStore.getState()
         for (const comment of comments) upsertComment(comment)
+        const last = comments.at(-1)
+        if (last) setBefore(last.at)
         setState(more ? 'idle' : 'done')
       })
       .catch(() => setState('idle'))

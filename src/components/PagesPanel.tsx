@@ -326,7 +326,7 @@ export function PagesPanel({ canvasId }: { canvasId: string }) {
                 </ContextMenuItem>
               </>
             )}
-            {status.moves(page).length > 0 && (
+            {!readOnly && (
               <ContextMenuSub>
                 <ContextMenuSubTrigger>{t('client.pageStatus')}</ContextMenuSubTrigger>
                 <ContextMenuSubContent>

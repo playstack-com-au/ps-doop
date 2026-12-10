@@ -49,6 +49,7 @@ import { noteActiveDay } from '../lib/githubStar'
 import { Onboarding } from '../components/Onboarding'
 import { ErrorBoundary } from '../components/ui/error-boundary'
 import { AccessBanner } from '../components/AccessBanner'
+import { PageStatusBar } from '../components/PageStatus'
 import { ShareModal } from '../components/ShareModal'
 import { NoAccess } from '../components/AccessScreens'
 import { ExportModal } from '../components/ExportModal'
@@ -1137,7 +1138,11 @@ export function CanvasPage({
                 <Onboarding canvasId={canvasId} />
               </ErrorBoundary>
             )}
-            {!mobileGuest && <AccessBanner guest={guest} onSignUp={onSignUp} onSignIn={onSignIn} />}
+            {isClient ? (
+              <PageStatusBar canvasId={canvasId} />
+            ) : (
+              !mobileGuest && <AccessBanner guest={guest} onSignUp={onSignUp} onSignIn={onSignIn} />
+            )}
             {!isMobile &&
               !isClient &&
               (layersOpen ? (

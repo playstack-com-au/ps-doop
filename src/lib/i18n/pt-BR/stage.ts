@@ -149,7 +149,7 @@ export const stage: Catalog['stage'] = {
   noOpenThreads: 'Nenhuma conversa aberta nesta página.',
   noResolvedThreads: 'Nenhuma conversa resolvida nesta página.',
   loadOlder: 'Carregar comentários antigos',
-  loadingOlder: 'Carregando...',
+  loadingOlder: 'Carregando…',
   goToFrame: 'Ir para “{name}”',
   goToPin: 'Ir para o marcador no canvas',
   resolvedBy: 'resolvido por {name}',

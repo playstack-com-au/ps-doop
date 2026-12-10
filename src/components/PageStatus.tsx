@@ -4,7 +4,8 @@ import { MAX_STATUS_NOTE, pageState, type PageState, type PageStatus } from '../
 import { BRAND } from '../../shared/brand'
 import { ApiError, api, errorMessage } from '../lib/api'
 import { canCommentOpenCanvas, canEditOpenCanvas, useStore } from '../lib/store'
-import { useT, type Translate } from '../lib/i18n'
+import { useLocale, useT, type Translate } from '../lib/i18n'
+import { Tooltip } from './ui/tooltip'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
 import { ConfirmDialog } from './ui/alert-dialog'
@@ -29,26 +30,77 @@ const TONE = {
 
 const pageStateLabel = (state: PageState, t: Translate) => t(LABEL[state])
 
-/** Where a page stands, as the tag beside its name. */
+/** Where a page stands, as the tag beside its name. Hover or focus says who put it there and
+ *  when, with the client's note when changes were asked for. */
 export function PageStatusBadge({ page, className }: { page: CanvasPageInfo; className?: string }) {
   const t = useT()
+  const { locale } = useLocale()
   const state = pageState(page)
+  const detail = page.status && statusDetail(page.status, t, locale)
   return (
-    <Badge
-      tone={TONE[state]}
-      className={className}
-      data-page-status={state}
-      title={page.status && state === 'approved' ? approvedLine(page.status, t) : undefined}
-    >
-      {pageStateLabel(state, t)}
-    </Badge>
+    <Tooltip label={detail && [detail.line, detail.note].filter(Boolean).join(' ')}>
+      <Badge tone={TONE[state]} className={className} data-page-status={state} tabIndex={detail ? 0 : undefined}>
+        {pageStateLabel(state, t)}
+      </Badge>
+    </Tooltip>
   )
 }
 
-/** "Approved by Casey, 10 Dec 2026": who signed a page off and when. */
-function approvedLine(status: PageStatus, t: Translate, locale?: string): string {
+/** "Approved by Casey, 10 Dec 2026" or "Changes requested by Casey, 10 Dec 2026", and the
+ *  note that came with the request. Nothing for the states the team sets. */
+function statusDetail(status: PageStatus, t: Translate, locale: string): { line: string; note?: string } | undefined {
+  if (status.state !== 'approved' && status.state !== 'changes_requested') return undefined
   const date = new Date(status.at).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
-  return t('client.approvedBy', { name: status.by, date })
+  return {
+    line: t(status.state === 'approved' ? 'client.approvedBy' : 'client.changesBy', { name: status.by, date }),
+    ...(status.note ? { note: `“${status.note}”` } : {}),
+  }
+}
+
+/**
+ * Where the open page stands and what the person looking may answer, at the foot of the
+ * canvas: a client's way to approve a page, ask for changes or reopen it.
+ */
+export function PageStatusBar({ canvasId }: { canvasId: string }) {
+  const t = useT()
+  const { locale } = useLocale()
+  const page = useStore((s) => s.canvas?.pages?.find((p) => p.id === s.activePageId))
+  const status = usePageStatusMoves(canvasId)
+  if (!page?.status) return null
+  const state = pageState(page)
+  const detail = statusDetail(page.status, t, locale)
+  const answers = status.moves(page)
+  return (
+    <div
+      role="status"
+      data-page-status-bar
+      className="pointer-events-auto absolute bottom-3.5 left-1/2 z-30 flex max-w-[calc(100%-32px)] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-panel bg-surface py-1.5 pr-1.5 pl-3.5 text-body text-ink shadow-pop max-md:bottom-[calc(98px+env(safe-area-inset-bottom))] max-md:w-max"
+    >
+      {detail ? (
+        <span className="min-w-0 py-1">
+          {detail.line}
+          {detail.note && <span className="block text-ink-soft">{detail.note}</span>}
+        </span>
+      ) : (
+        <span className="min-w-0 py-1">{pageStateLabel(state, t)}</span>
+      )}
+      {answers.length > 0 && (
+        <span className="flex flex-none items-center gap-1.5">
+          {[...answers].reverse().map((answer) => (
+            <Button
+              key={answer.state}
+              size="sm"
+              variant={answer.state === 'approved' ? 'primary' : 'default'}
+              onClick={() => status.move(page.id, answer.state)}
+            >
+              {answer.label}
+            </Button>
+          ))}
+        </span>
+      )}
+      {status.dialogs}
+    </div>
+  )
 }
 
 interface PageMove {
@@ -82,17 +134,21 @@ export function usePageStatusMoves(canvasId: string): {
   const failed = (err: unknown) => useStore.getState().pushNotice(errorMessage(err, t('client.statusFailed')))
 
   function move(pageId: string, state: PageState) {
+    if (busy) return
     if (state === 'changes_requested') {
       setNote('')
       setNoteNeeded(false)
       setAsking(pageId)
       return
     }
-    send(pageId, state).catch((err: unknown) => {
-      if (err instanceof ApiError && err.body.code === 'OPEN_COMMENTS')
-        setOpenComments({ pageId, count: Number(err.body.open) || 0 })
-      else failed(err)
-    })
+    setBusy(true)
+    send(pageId, state)
+      .catch((err: unknown) => {
+        if (err instanceof ApiError && err.body.code === 'OPEN_COMMENTS')
+          setOpenComments({ pageId, count: Number(err.body.open) || 0 })
+        else failed(err)
+      })
+      .finally(() => setBusy(false))
   }
 
   function requestChanges() {
@@ -143,12 +199,17 @@ export function usePageStatusMoves(canvasId: string): {
               disabled={busy}
               aria-label={t('client.requestTitle')}
               aria-invalid={noteNeeded}
+              aria-describedby={noteNeeded ? 'page-note-needed' : undefined}
               onChange={(event) => {
                 setNote(event.target.value)
                 setNoteNeeded(false)
               }}
             />
-            {noteNeeded && <p className="mt-2 text-caption text-accent-ink">{t('client.requestNoteNeeded')}</p>}
+            {noteNeeded && (
+              <p id="page-note-needed" className="mt-2 text-caption text-accent-ink">
+                {t('client.requestNoteNeeded')}
+              </p>
+            )}
             <ModalActions>
               <Button onClick={() => setAsking(null)} disabled={busy}>
                 {t('common.cancel')}

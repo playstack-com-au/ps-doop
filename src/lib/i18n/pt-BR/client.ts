@@ -52,6 +52,7 @@ export const client: Catalog['client'] = {
   requestChanges: 'Solicitar alterações',
   reopen: 'Reabrir',
   approvedBy: 'Aprovada por {name}, {date}',
+  changesBy: 'Alterações solicitadas por {name}, {date}',
   requestTitle: 'O que deve mudar?',
   requestLede: 'Sua nota vai para a {company}, junto com os comentários que você deixou nesta página.',
   requestNoteNeeded: 'Adicione uma nota ou deixe um comentário na página primeiro.',

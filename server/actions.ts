@@ -128,6 +128,10 @@ export function wire(b: Broadcast, t: AgentTouch, rooms: () => Iterable<string> 
   send = b
   agentTouch = t
   openRooms = rooms
+  /* an approved page that is edited goes back to in progress by itself (store.pageEdited) */
+  store.onPageStatus((canvasId, pages) =>
+    broadcast(canvasId, { type: 'canvas:pages', pages, actor: resolveActor({ name: BRAND.company, kind: 'user' }) }),
+  )
 }
 
 /* ------------------------------------------------------------------ */
@@ -3167,11 +3171,6 @@ export function setFlowStart(canvasId: string, pageId: string, frameId: string |
   return pages
 }
 
-/* an approved page that is edited goes back to in progress by itself (store.pageEdited) */
-store.onPageStatus((canvasId, pages) =>
-  broadcast(canvasId, { type: 'canvas:pages', pages, actor: resolveActor({ name: BRAND.company, kind: 'user' }) }),
-)
-
 export class PageStatusError extends Error {
   readonly status: number
   readonly code?: string
@@ -3232,7 +3231,11 @@ export async function setPageStatus(
   }
   if (state === 'ready_for_review' && who.canEdit && current !== 'approved') {
     const { publishPage } = await import('./published.ts')
-    await publishPage(canvasId, pageId, { name: who.name, userId: who.userId })
+    const sent = await publishPage(canvasId, pageId, { name: who.name, userId: who.userId })
+    /* a frame an agent is still writing was left out: the client would be asked about less
+       than the page */
+    if (sent?.skipped.length)
+      throw new PageStatusError(409, 'a frame on this page is being written to: try again once it is done', 'BUSY')
   }
   const pages = store.setPageStatus(canvasId, pageId, {
     state,
@@ -3261,9 +3264,12 @@ export async function setThreadState(
   const next = edit(root)
   if (state === 'received') delete next.state
   else next.state = state
-  if (state === 'changed') {
-    if (change?.from) next.changedFrom = change.from
-    if (change?.to) next.changedTo = change.to
+  /* the versions around a change belong to that change alone */
+  delete next.changedFrom
+  delete next.changedTo
+  if (state === 'changed' && change?.from && change.to) {
+    next.changedFrom = change.from
+    next.changedTo = change.to
   }
   stored.saveComment(root)
   broadcast(root.canvasId, { type: 'comment', comment: root })

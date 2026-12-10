@@ -4209,7 +4209,7 @@ app.post('/api/comments/:id/replies', async (req, res) => {
     )
     if (!answer) return res.status(409).json({ error: 'thread resolved meanwhile' })
     /* "Not quite": the client answered a change, so the thread is back with the team */
-    if (thread.root.state) await actions.setThreadState(thread.root.id, 'received')
+    if (thread.root.state === 'changed') await actions.setThreadState(thread.root.id, 'received')
     return res.json(published.clientComment(answer))
   }
   const mentions = await resolveCommentMentions(canvas, text, {

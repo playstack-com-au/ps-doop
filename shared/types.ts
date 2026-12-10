@@ -631,7 +631,7 @@ export interface ElementComment {
   clientThread?: boolean
   /** the published snapshot of its frame the comment was left on (server/published.ts) */
   snapshotId?: string
-  /** on the first comment of a client's thread, where it stands (shared/threadState.ts): unset is
+  /** on the first comment of a client's thread, where it stands (server/actions.ts `setThreadState`): unset is
    *  received, `working` once someone took it up, `changed` once a fix for it was published */
   state?: 'working' | 'changed'
   /** with `changed`: the frame's published versions before and after the fix */

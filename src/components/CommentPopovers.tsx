@@ -6,7 +6,7 @@ import { DEFAULT_ROLE_NAME } from '../../shared/agents'
 import { useRoster } from '../hooks/use-roster'
 import { cn } from '@/lib/utils'
 import { canCommentOpenCanvas, canEditOpenCanvas, useStore } from '../lib/store'
-import { api } from '../lib/api'
+import { api, errorMessage } from '../lib/api'
 import { clientToWorld, dropComment, DRAG_THRESHOLD_PX } from '../lib/commentMove'
 import { Button } from './ui/button'
 import { Textarea } from './ui/textarea'
@@ -417,7 +417,10 @@ export function CommentThread({
     setFailed(false)
     onReply(submitted, mentions)
       /* only clear what was sent — text typed meanwhile is a new draft */
-      .then(() => setReply((current) => (current === submitted ? '' : current)))
+      .then(() => {
+        setReply((current) => (current === submitted ? '' : current))
+        setAnswering(false)
+      })
       .catch(() => setFailed(true))
       .finally(() => setSending(false))
   }
@@ -532,7 +535,15 @@ function ThreadState({ comment, canEdit }: { comment: ElementComment; canEdit: b
       <div className="flex items-center justify-between gap-2 text-caption whitespace-nowrap">
         <StatusLabel tone={state === 'changed' ? 'done' : 'muted'}>{t(THREAD_STATE_LABEL[state])}</StatusLabel>
         {canEdit && state === 'received' && !comment.resolvedAt && (
-          <Button size="inline" variant="link" onClick={() => void api.setThreadState(comment.id, 'working')}>
+          <Button
+            size="inline"
+            variant="link"
+            onClick={() =>
+              api
+                .setThreadState(comment.id, 'working')
+                .catch((err: unknown) => useStore.getState().pushNotice(errorMessage(err, t('client.statusFailed'))))
+            }
+          >
             {t('stage.markWorking')}
           </Button>
         )}

@@ -944,7 +944,8 @@ class Store {
       createdAt: now,
       updatedAt: now,
       frames,
-      pages: canvasPages(source).map(({ startFrameId, ...page }) => {
+      /* a copy was approved by nobody: where each page stands starts over */
+      pages: canvasPages(source).map(({ startFrameId, status: _, ...page }) => {
         const start = startFrameId && frameIds.get(startFrameId)
         return start ? { ...page, startFrameId: start } : page
       }),

@@ -222,5 +222,16 @@ that phase's pull request.
     whatever its age. The in-memory cap on a canvas's comments is gone, since resolving an old thread failed.
 12. A pin whose element is gone sits on its frame at the point it was left on, with "This part changed". It
     can flicker on for a moment while an agent streams into the frame.
-13. The page status control in this phase is the tag and menu in the pages panel; the client's own screens
-    for it are phase 4. On a phone a thread near the left edge is cut off, as upstream; phase 4 replaces it.
+13. Staff see a page's status as a tag in the pages panel (hover or focus says who approved or asked for
+    changes, with the note) and move it from the page's menu. A client has no pages panel, so the open page's
+    status sits in a bar at the foot of the canvas with Approve, Request changes and Reopen. Phase 4 gives
+    clients their own screens. On a phone a thread near the left edge is cut off, as upstream; phase 4
+    replaces it.
+14. Ready for review is refused (409) while an agent is still writing a frame on the page, rather than
+    asking the client about a page with a frame missing.
+15. A copy of a canvas starts with no page statuses.
+16. A review by a separate agent found seven defects (no client control, the note never shown, the approved
+    line only a native title, the older-comments cursor skipping threads, status copied with a canvas,
+    skipped frames ignored, stale before and after). All are fixed. Left for later: `(at, id)` paging
+    cursors for comments sharing a millisecond; replying to a thread only reached by paging; thread state
+    over MCP (phase 5); the comments panel's own client wording (phase 4).

@@ -145,6 +145,12 @@ describe('page status', () => {
     expect((await statusOf(staff))?.state).toBe('approved')
   })
 
+  it('a copy of the canvas starts over: nobody approved the copy', async () => {
+    const copy = await json<{ id: string }>(staff.post(`/api/canvases/${canvasId}/duplicate`, {}))
+    const pages = (await json<{ pages: Page[] }>(staff.get(`/api/canvases/${copy.id}`))).pages
+    expect(pages.every((p) => !p.status)).toBe(true)
+  })
+
   it('survives a page rename', async () => {
     const pages = (await json<{ pages: { id: string; name: string }[] }>(staff.get(`/api/canvases/${canvasId}`))).pages
     await json(
@@ -166,6 +172,9 @@ describe('thread states', () => {
     expect((await client.put(`/api/comments/${thread.id}/state`, { state: 'working' })).status).toBe(403)
     expect((await staff.put(`/api/comments/${thread.id}/state`, { state: 'changed' })).status).toBe(400)
     await json(staff.put(`/api/comments/${thread.id}/state`, { state: 'working' }))
+    expect((await clientComments()).find((c) => c.id === thread.id)?.state).toBe('working')
+    /* a reply while it is being worked on does not take it off the team's hands */
+    await json(client.post(`/api/comments/${thread.id}/replies`, { text: 'A darker green if possible' }))
     expect((await clientComments()).find((c) => c.id === thread.id)?.state).toBe('working')
   })
 
@@ -193,7 +202,11 @@ describe('thread states', () => {
 
   it('"Not quite" (a reply) hands it back as received; "Looks good" closes it', async () => {
     await json(client.post(`/api/comments/${thread.id}/replies`, { text: 'Not quite: darker green please' }))
-    expect((await clientComments()).find((c) => c.id === thread.id)?.state).toBeUndefined()
+    const back = (await clientComments()).find((c) => c.id === thread.id)!
+    expect(back.state).toBeUndefined()
+    /* the versions around that change went with it */
+    expect(back.changedFrom).toBeUndefined()
+    expect(back.changedTo).toBeUndefined()
     await json(client.post(`/api/comments/${thread.id}/resolve`, {}))
     expect((await clientComments()).find((c) => c.id === thread.id)?.resolvedAt).toBeTruthy()
     /* a closed thread takes no state */

@@ -84,9 +84,11 @@ In the Entra admin centre → App registrations → New registration:
 2. Redirect URI, platform **Web**: `https://canvas.playstack.com.au/api/auth/callback/microsoft`.
 3. Certificates & secrets → New client secret. Copy the value (not the id).
 4. **Token configuration → Add optional claim → ID token**: tick `email` and
-   `xms_edov` (email domain owner verified), and accept adding the Microsoft Graph `email` permission.
-   Then add the optional claim `verified_primary_email` as well. Without them Microsoft does not
-   say the address is verified, and a Microsoft sign-in cannot join the account an invite made.
+   `verified_primary_email`, and accept adding the Microsoft Graph `email` permission.
+   `verified_primary_email` is what tells the app the address is proven; without it a Microsoft
+   sign-in cannot join the account an invite made. (`xms_edov` does no harm but is not read.)
+   Microsoft fills it only for work or school accounts with a primary mailbox address: a person on
+   a personal Microsoft account signs in with the emailed code instead.
 5. API permissions: Microsoft Graph delegated `openid`, `profile`, `email`, `User.Read`.
 
 | Variable                  | Value                                                                    |
@@ -98,8 +100,9 @@ In the Entra admin centre → App registrations → New registration:
 ### Proxy
 
 Coolify's Traefik sits in front of the app. So that rate limits see the visitor's address rather
-than the proxy's, set `AUTH_IP_HEADERS=x-forwarded-for` and `AUTH_TRUSTED_PROXIES` to the proxy's
-address on the Docker network (Coolify → Servers → the proxy's container IP).
+than the proxy's, set `AUTH_IP_HEADERS=x-real-ip`: Traefik replaces that header with the address it
+received the request from. Leave `AUTH_TRUSTED_PROXIES` unset. If Cloudflare's proxy (the orange
+cloud) is in front of Traefik, use `AUTH_IP_HEADERS=cf-connecting-ip` instead.
 
 ## 3. First deploy
 
@@ -116,4 +119,5 @@ docker compose up --build
 ```
 
 runs the app on http://localhost:4400 with its own Postgres. Pass the variables above through the
-environment (compose forwards every one in this file) to try the bucket and mail.
+environment (compose forwards every one in this file, plus `AUTH_IP_HEADERS`, `FEEDBACK_EMAIL` and
+`NOTIFICATION_EMAILS`) to try the bucket and mail.

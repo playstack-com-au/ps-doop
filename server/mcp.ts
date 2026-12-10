@@ -154,6 +154,8 @@ import { loadToolTargets } from './toolLoads.ts'
 import { registerWebhookTools } from './mcpWebhooks.ts'
 import { rateLimiter } from './rateLimit.ts'
 import { registerFolderTools } from './mcpFolders.ts'
+import { registerInviteTools } from './mcpInvites.ts'
+import { registerReviewTools } from './mcpReview.ts'
 import { DOOP_ATTR } from '../shared/doopAttrs.ts'
 
 /** Reaches agents whose session predates set_status (or who skipped the guide). */
@@ -1242,6 +1244,19 @@ export function buildMcpServer(owner?: string, ownerId?: string, clientName?: st
 
   registerWebhookTools(server, { ownerId, canvasFor, noCanvas, arrive, text, err })
   registerFolderTools(server, { ownerId, canvasFor, noCanvas, text, err })
+  registerInviteTools(server, {
+    ownerId,
+    canvasFor,
+    noCanvas,
+    text,
+    err,
+    causeFor: (agent) => ({
+      name: owner ?? '',
+      ...(ownerId ? { userId: ownerId } : {}),
+      agentKey: actorFrom(agent).agentKey,
+    }),
+  })
+  registerReviewTools(server, { owner, ownerId, canvasFor, actorFrom, noCanvas, text, err })
 
   server.registerTool(
     'set_canvas_pages',

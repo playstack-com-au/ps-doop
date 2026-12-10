@@ -1,3 +1,4 @@
+import type { BoardRow } from '../../shared/clientBoard'
 import { useStore } from './store'
 import { frameHtmlReady } from './pages'
 import { reportFailedResponse, reportNetworkFailure } from './apiFailures'
@@ -962,6 +963,14 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ status, expectedUpdatedAt }),
     }),
+  /* the team's client board, and what is done with a draft on it (server/clientBoard.ts) */
+  clientBoard: () => req<BoardRow[]>('/api/client-board'),
+  publishDraft: (canvasId: string, draftId: string) =>
+    req(`/api/canvases/${canvasId}/drafts/${draftId}/publish`, { method: 'POST' }),
+  editDraft: (canvasId: string, draftId: string, patch: { reply: string }) =>
+    req(`/api/canvases/${canvasId}/drafts/${draftId}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  rejectDraft: (canvasId: string, draftId: string) =>
+    req(`/api/canvases/${canvasId}/drafts/${draftId}`, { method: 'DELETE' }),
   /* one published version of a frame, whole (server/published.ts): what a client was shown */
   publishedVersion: (canvasId: string, snapshotId: string) =>
     req<{ id: string; frameId: string; html: string; publishedAt: number }>(

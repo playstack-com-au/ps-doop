@@ -8,7 +8,7 @@ import { db } from './db/index.ts'
 import { webhooks as table } from './db/schema.ts'
 import { store } from './store.ts'
 import { durableHolders, hasDurableCanvasAccess } from './access.ts'
-import { canvasLink, commentLink, frameLink, settingsLink } from './links.ts'
+import { canvasLink, commentLink, frameLink, pageLink, settingsLink } from './links.ts'
 import * as authSchema from './db/auth-schema.ts'
 import { mailerConfigured, sendMail } from './mailer.ts'
 import {
@@ -18,7 +18,7 @@ import {
   type WebhookEventType,
   type WebhookInfo,
 } from '../shared/webhooks.ts'
-import type { CanvasEvent } from './events.ts'
+import type { CanvasEvent, Cause } from './events.ts'
 import type { AgentTask, Canvas, ElementComment, Frame } from '../shared/types.ts'
 
 /**
@@ -381,13 +381,23 @@ function publicTask(t: AgentTask) {
   }
 }
 
+/** Who caused it: always both ids, null where there is none, so a receiver can compare
+ *  without checking which are there. */
+function causedBy(by: Cause) {
+  return { name: by.name, userId: by.userId ?? null, agentKey: by.agentKey ?? null }
+}
+
 /** The event-specific part of a delivery body. */
-export function payloadFor(event: CanvasEvent): Record<string, unknown> {
+export function payloadFor(event: CanvasEvent, canvasId: string): Record<string, unknown> {
   switch (event.type) {
     case 'comment.created':
     case 'comment.replied':
       return {
-        actor: { name: event.comment.from, kind: event.actorKind },
+        actor: {
+          name: event.comment.from,
+          kind: event.actorKind,
+          ...(event.comment.fromUserId ? { userId: event.comment.fromUserId } : {}),
+        },
         comment: publicComment(event.comment),
         frame: event.frame ? publicFrame(event.frame) : null,
       }
@@ -398,7 +408,14 @@ export function payloadFor(event: CanvasEvent): Record<string, unknown> {
         frame: event.frame ? publicFrame(event.frame) : null,
       }
     case 'frame.created':
-      return { actor: { name: event.actor.name, kind: event.actor.kind }, frame: publicFrame(event.frame) }
+      return {
+        actor: {
+          name: event.actor.name,
+          kind: event.actor.kind,
+          ...(event.actor.agentKey ? { agentKey: event.actor.agentKey } : {}),
+        },
+        frame: publicFrame(event.frame),
+      }
     case 'task.completed':
       return { actor: { name: event.task.agentName, kind: 'agent' }, task: publicTask(event.task) }
     case 'task.failed':
@@ -407,6 +424,30 @@ export function payloadFor(event: CanvasEvent): Record<string, unknown> {
         task: publicTask(event.task),
         reason: event.reason,
       }
+    case 'page.status_changed':
+    case 'page.approved':
+    case 'page.changes_requested': {
+      const { status } = event.page
+      return {
+        actor: causedBy(event.by),
+        page: {
+          id: event.page.id,
+          name: event.page.name,
+          state: status?.state ?? 'not_started',
+          from: event.from,
+          note: status?.note ?? null,
+          url: pageLink(canvasId, event.page.id),
+        },
+      }
+    }
+    case 'drafts.published':
+      return {
+        actor: causedBy(event.by),
+        draft: { id: event.draft.id, frameIds: event.draft.frameIds, publishId: event.draft.publishId ?? null },
+        threads: event.threads.map((thread) => ({ ...thread, replyId: thread.replyId ?? null })),
+      }
+    case 'invite.accepted':
+      return { actor: causedBy(event.by), invite: { ...event.invite, name: event.invite.name ?? null } }
     /* internal bookkeeping (server/imageDescriptions.ts), not a hook event */
     case 'asset.stored':
       return {}
@@ -419,7 +460,7 @@ function deliveryBody(canvas: Pick<Canvas, 'id' | 'name'>, event: CanvasEvent): 
     type: event.type,
     at: Date.now(),
     canvas: { id: canvas.id, name: canvas.name, url: canvasLink(canvas.id) },
-    ...payloadFor(event),
+    ...payloadFor(event, canvas.id),
   }
 }
 

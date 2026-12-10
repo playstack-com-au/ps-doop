@@ -5,6 +5,7 @@ import { colorFor } from '../../shared/types'
 import { MAX_CANVAS_NAME } from '../../shared/pages'
 import { api, errorMessage, paywalledWorkspace } from '../lib/api'
 import { authClient } from '../lib/auth'
+import { ClientBoard } from '../components/ClientBoard'
 import { useUserEvents } from '../hooks/use-user-events'
 import { navigate } from '../App'
 import { timeAgo } from '../lib/time'
@@ -458,6 +459,7 @@ export function Home() {
         </DashHeader>
 
         <DashContent className="px-0 pt-0 md:px-0 md:pt-0">
+          <ClientBoard />
           <HomeHero
             firstName={first}
             busy={starting}

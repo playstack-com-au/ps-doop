@@ -1533,6 +1533,7 @@ export function deleteCanvas(canvasId: string) {
   purge(t.canvasMembers, () => db.delete(t.canvasMembers).where(eq(t.canvasMembers.canvasId, canvasId)))
   purge(t.publishedFrames, () => db.delete(t.publishedFrames).where(eq(t.publishedFrames.canvasId, canvasId)))
   purge(t.drafts, () => db.delete(t.drafts).where(eq(t.drafts.canvasId, canvasId)))
+  purge(t.boardFlags, () => db.delete(t.boardFlags).where(eq(t.boardFlags.canvasId, canvasId)))
   purge(t.canvasInvites, () => db.delete(t.canvasInvites).where(eq(t.canvasInvites.canvasId, canvasId)))
   purge(t.canvases, () => db.delete(t.canvases).where(eq(t.canvases.id, canvasId)))
 }

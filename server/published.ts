@@ -251,6 +251,8 @@ export function clientComments(comments: readonly ElementComment[]): ElementComm
 export interface Publisher {
   name: string
   userId?: string
+  /** the agent it was sent through, when one was (shared/agentIdentity.ts) */
+  agentKey?: string
 }
 
 /**

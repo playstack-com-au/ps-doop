@@ -189,6 +189,7 @@ import { emailShare } from './canvasShares.ts'
 import * as canvasInvites from './canvasInvites.ts'
 import * as published from './published.ts'
 import * as draftStore from './drafts.ts'
+import * as board from './clientBoard.ts'
 import { clientGate } from './clientGate.ts'
 import { CLIENT_REFUSAL } from './clients.ts'
 import { BRAND } from '../shared/brand.ts'
@@ -1091,6 +1092,16 @@ if (env.DOOP_TEST_HOOKS) {
     app.get('/test/mail', (req, res) => {
       res.json(mailSentTo(String(req.query.to ?? '')))
     })
+  /* the hook events of one canvas as a receiver would be sent them, oldest first */
+  const seenEvents: { canvasId: string; body: Record<string, unknown> }[] = []
+  onCanvasEvent((canvasId, event) => {
+    if (!env.isProduction && event.type !== 'asset.stored')
+      seenEvents.push({ canvasId, body: { type: event.type, ...webhooks.payloadFor(event, canvasId) } })
+  })
+  if (!env.isProduction)
+    app.get('/test/events', (req, res) => {
+      res.json(seenEvents.filter((seen) => seen.canvasId === req.query.canvas).map((seen) => seen.body))
+    })
   /* one SQL statement on the server's own database, answered with its rows: a test stands in for
      someone changing the database by hand (an embedded PGlite has one writer, the server) */
   if (!env.isProduction)
@@ -1199,8 +1210,9 @@ app.get('/i/:id.:ext', async (req, res) => {
   if (!live) return res.status(404).end()
   /* on a canvas with published versions, the live frame is drawn only for the team: a client
      account, or anyone signed out holding the frame's id, gets its published version */
+  /* ?published: the team asking for what the client has, to set beside the live frame */
   const shown = published.hasPublished(live.canvasId)
-    ? !(await seesLiveFrames(req, live.canvasId))
+    ? req.query.published !== undefined || !(await seesLiveFrames(req, live.canvasId))
     : /* nothing published yet: there is nothing to draw for a client account */
       !!req.headers.cookie && (await clientRequest(req))
   const version = shown ? await published.publishedFrame(live.canvasId, id) : undefined
@@ -2515,6 +2527,7 @@ app.post('/api/canvases/:id/members', async (req, res) => {
     email,
     role,
     invitedBy: req.user!.id,
+    cause: { name: req.user!.name, userId: req.user!.id },
     ...(name ? { name } : {}),
   })
   if (!row || !userId) return res.json({ invite: inviteView(invite) })
@@ -4333,6 +4346,22 @@ app.get('/api/canvases/:id/published/:snapshotId', async (req, res) => {
   if (!version || version.canvasId !== canvas.id || version.removed)
     return res.status(404).json({ error: 'version not found' })
   res.json(version)
+})
+
+/* the client board (server/clientBoard.ts): the canvases this person shares with clients and
+   may edit, with what waits on the team first. A client account reaches neither route */
+app.get('/api/client-board', async (req, res) => {
+  res.json(await board.clientBoard(req.user!.id))
+})
+
+/* "Not in Linear": set by whatever files the client's feedback (Flows), shown on the board */
+app.put('/api/canvases/:id/board-flag', async (req, res) => {
+  const canvas = await requireCanvas(req, res, req.params.id, 'edit')
+  if (!canvas) return
+  const flag: unknown = req.body?.notInLinear
+  if (typeof flag !== 'boolean') return res.status(400).json({ error: 'notInLinear must be true or false' })
+  await board.setNotInLinear(canvas.id, flag, req.user!.name)
+  res.json({ canvasId: canvas.id, notInLinear: flag })
 })
 
 function draftRefusal(res: express.Response, error: unknown) {

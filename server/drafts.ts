@@ -2,6 +2,7 @@ import { and, desc, eq } from 'drizzle-orm'
 import { nanoid } from 'nanoid'
 import * as actions from './actions.ts'
 import { db } from './db/index.ts'
+import { emitAfterCommit } from './events.ts'
 import * as t from './db/schema.ts'
 import { publishFrames, publishedFrame, type Publisher } from './published.ts'
 import { store } from './store.ts'
@@ -159,6 +160,15 @@ export function publishDraft(id: string, by: Publisher): Promise<{ draft: Draft;
       await actions.setThreadState(answered.id, 'changed', after ? { from: before?.id, to: after.id } : undefined)
     }
     const closed = await close(open, 'published', by.name, publishId)
+    /* once the reply and the thread's state are stored: the event names them */
+    emitAfterCommit(open.canvasId, {
+      type: 'drafts.published',
+      draft: closed,
+      threads: open.commentId
+        ? [{ id: open.commentId, reply: open.reply, ...(reply ? { replyId: reply.id } : {}) }]
+        : [],
+      by,
+    })
     return { draft: closed, ...(reply ? { replyId: reply.id } : {}) }
   })
 }

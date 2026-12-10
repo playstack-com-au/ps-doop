@@ -252,6 +252,15 @@ export const drafts = pgTable(
   (t) => [index('drafts_canvas_idx').on(t.canvasId, t.status)],
 )
 
+/** What the client board keeps for a canvas beyond what the canvas holds (server/clientBoard.ts):
+ *  the "Not in Linear" flag an automation sets. */
+export const boardFlags = pgTable('board_flags', {
+  canvasId: text('canvas_id').primaryKey(),
+  notInLinear: boolean('not_in_linear').notNull().default(false),
+  setBy: text('set_by').notNull(),
+  setAt: bigint('set_at', { mode: 'number' }).notNull(),
+})
+
 /** An invitation to one canvas, by email (server/canvasInvites.ts). It is kept
  *  whether or not the address has an account: for one that has none it is the
  *  pending membership, honoured when an account with that address, verified, is

@@ -130,6 +130,15 @@ export async function inviteToCanvas(input: {
   return { invite, userId: account.id, isNew }
 }
 
+/** Is this address that account's own: an owner is not invited to their canvas. */
+export async function isAccountOf(userId: string, email: string): Promise<boolean> {
+  const [row] = await db
+    .select({ email: authSchema.user.email })
+    .from(authSchema.user)
+    .where(eq(authSchema.user.id, userId))
+  return row?.email.toLowerCase() === email.trim().toLowerCase()
+}
+
 /** A canvas's invites nobody has taken up yet, newest first. */
 export async function pendingInvites(canvasId: string): Promise<CanvasInvite[]> {
   const rows = await db

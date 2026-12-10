@@ -52,6 +52,8 @@ const BY_CONTEXT = [
   'list_webhooks',
   'test_webhook',
   'delete_webhook',
+  /* sharing a canvas is asked of the person's own agent in their words (server/mcpInvites.ts) */
+  'invite_to_canvas',
 ]
 
 /** Real gaps: MCP agents can do these and resident agents cannot yet. */

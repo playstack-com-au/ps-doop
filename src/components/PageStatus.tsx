@@ -5,6 +5,7 @@ import { BRAND } from '../../shared/brand'
 import { ApiError, api, errorMessage } from '../lib/api'
 import { canCommentOpenCanvas, canEditOpenCanvas, useStore } from '../lib/store'
 import { useLocale, useT, type Translate } from '../lib/i18n'
+import { cn } from '../lib/utils'
 import { Tooltip } from './ui/tooltip'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
@@ -27,6 +28,11 @@ const TONE = {
   changes_requested: 'accent',
   approved: 'success',
 } as const
+
+const SAID: Partial<Record<PageState, 'client.saidApproved' | 'client.saidChanges'>> = {
+  approved: 'client.saidApproved',
+  changes_requested: 'client.saidChanges',
+}
 
 const pageStateLabel = (state: PageState, t: Translate) => t(LABEL[state])
 
@@ -61,7 +67,7 @@ function statusDetail(status: PageStatus, t: Translate, locale: string): { line:
  * Where the open page stands and what the person looking may answer, at the foot of the
  * canvas: a client's way to approve a page, ask for changes or reopen it.
  */
-export function PageStatusBar({ canvasId }: { canvasId: string }) {
+export function PageStatusBar({ canvasId, docked = false }: { canvasId: string; docked?: boolean }) {
   const t = useT()
   const { locale } = useLocale()
   const page = useStore((s) => s.canvas?.pages?.find((p) => p.id === s.activePageId))
@@ -74,7 +80,12 @@ export function PageStatusBar({ canvasId }: { canvasId: string }) {
     <div
       role="status"
       data-page-status-bar
-      className="pointer-events-auto absolute bottom-3.5 left-1/2 z-30 flex max-w-[calc(100%-32px)] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-panel bg-surface py-1.5 pr-1.5 pl-3.5 text-body text-ink shadow-pop max-md:bottom-[calc(98px+env(safe-area-inset-bottom))] max-md:w-max"
+      className={cn(
+        'flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-surface text-body text-ink',
+        docked
+          ? 'flex-none justify-between border-t border-line-soft px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))]'
+          : 'client-rise pointer-events-auto absolute bottom-3.5 left-1/2 z-30 max-w-[calc(100%-32px)] -translate-x-1/2 rounded-panel py-1.5 pr-1.5 pl-3.5 shadow-pop',
+      )}
     >
       {detail ? (
         <span className="min-w-0 py-1">
@@ -129,7 +140,10 @@ export function usePageStatusMoves(canvasId: string): {
 
   const send = (pageId: string, state: PageState, extra: { note?: string; confirm?: boolean } = {}) =>
     api.setPageStatus(canvasId, pageId, { state, ...extra }).then((pages) => {
-      useStore.getState().setPages(pages, canvasId)
+      const s = useStore.getState()
+      s.setPages(pages, canvasId)
+      /* an answer is said back; the team's own moves show in the tag */
+      if (!canEdit) s.pushNotice(t(SAID[state] ?? 'client.saidReopened'))
     })
   const failed = (err: unknown) => useStore.getState().pushNotice(errorMessage(err, t('client.statusFailed')))
 

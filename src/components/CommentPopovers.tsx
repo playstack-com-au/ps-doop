@@ -384,7 +384,10 @@ export function CommentThread({
   onReply,
   onResolve,
   onRetry,
+  layout = 'popover',
 }: {
+  /** `inline` fills what holds it (a phone's sheet) in place of hanging under a pin */
+  layout?: 'popover' | 'inline'
   /** root comment first, then its replies oldest → newest */
   thread: ElementComment[]
   /** rejects when the reply did not land — the draft is kept for a retry */
@@ -427,7 +430,11 @@ export function CommentThread({
   return (
     <div
       data-comment-popover
-      className="absolute top-[calc(100%_+_8px)] left-1/2 w-[250px] -translate-x-1/2 cursor-default rounded-pill border border-line bg-surface p-2.5 text-left shadow-pop animate-[chip-in_0.18s_ease]"
+      className={
+        layout === 'inline'
+          ? 'cursor-default text-left'
+          : 'absolute top-[calc(100%_+_8px)] left-1/2 w-[250px] -translate-x-1/2 cursor-default rounded-pill border border-line bg-surface p-2.5 text-left shadow-pop animate-[chip-in_0.18s_ease]'
+      }
       onClick={(e) => e.stopPropagation()}
       /* inside the thread the browser's own menu (copy, paste) stays */
       onContextMenu={(e) => e.stopPropagation()}
@@ -448,7 +455,7 @@ export function CommentThread({
                       {status}
                     </span>
                   )}
-                  {i === 0 && (
+                  {i === 0 && layout === 'popover' && (
                     <IconButton
                       size="sm"
                       className="-my-1 size-[22px] text-ink-faint hover:text-ink"

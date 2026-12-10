@@ -2100,6 +2100,16 @@ data-doop-webfonts>` for the roster families the frame names and does not load i
   is gone sits on its frame (`commentPinPlace`) and reads "This part changed". Tests:
   `pageStatus.server.test.ts`, `commentsPaging.server.test.ts`, the `commentPinPlace` cases in
   `commentMove.test.ts`.
+- Client screens (`src/pages/ClientHome.tsx`, `src/pages/ClientReview.tsx`): `App` sends a client account
+  (`/api/me` `client`) to these and never to `CanvasPage`. Home is the pages shared with them, grouped by canvas,
+  each with its status (`GET /api/canvases` answers a client `pages` with `status` and a `previewFrameId`).
+  The review page is a header ("All pages", the page, its status, a Comments toggle), the `Stage` with
+  `tools={false}` and the Comment tool held on, the comments panel beside it, the page's status bar
+  (`PageStatusBar`) and a one-time hint (`playstack:comment-hint-seen`). A page not started, or with nothing
+  published, shows a message in place of the stage; one in progress shows "Updating after your feedback". On a
+  phone (`useIsMobile`) the page is `FrameList`: each frame's published picture (`/i/<id>.png`), a tap leaving
+  a frame comment at that point, pins opening `CommentThread layout="inline"` in a sheet. Motion: `client-rise`,
+  `client-slide`, `client-pop` in `src/styles.css`, fade only under reduced motion.
 - Canvas access: `canvasRole` in `server/access.ts` gives owners, members and workspace members
   edit, and share-link visitors the link's level (`none` / `view` / `comment` / `edit`). REST,
   the WebSocket room and MCP gate reads, comments and writes on it separately; spec in

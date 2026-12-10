@@ -235,3 +235,24 @@ that phase's pull request.
     skipped frames ignored, stale before and after). All are fixed. Left for later: `(at, id)` paging
     cursors for comments sharing a millisecond; replying to a thread only reached by paging; thread state
     over MCP (phase 5); the comments panel's own client wording (phase 4).
+
+### Phase 4
+
+1. A client gets pages of its own (`ClientHome`, `ClientReview`) instead of the editor with parts hidden. The
+   staff canvas page is back to upstream apart from the no-access screen, which keeps merges with Doop small.
+2. Home lists pages, not canvases: each row is a page with its status. With more than one canvas the canvas
+   name heads its group; with one it is left out.
+3. The review page reuses the editor's stage with the tool rail off and the Comment tool held on. Panning is
+   by scroll, trackpad or the zoom pill. A selected frame still shows its outline and size.
+4. "All pages" is the first control in the header on every client screen.
+5. Not started, or a page with nothing published, shows only "We're starting on this page. We'll email you
+   when it's ready." In progress shows the last published version under "Updating after your feedback".
+6. Comments are the existing comments panel, which for a non-editor has no other tab; it opens beside the
+   page on desktop. Its wording for non-editors no longer mentions agents or tools.
+7. On a phone a page is its frames as pictures of the published version, one under another. A tap leaves a
+   comment at that point on the frame (not on an element: a picture has none); a tap on a pin opens the
+   thread in a sheet. Before and after on a phone change nothing visible yet, since the list shows pictures.
+8. The hint shows once per browser: it goes for good on "Got it" or when the first comment arrives.
+9. Motion is three one-shot classes (`client-rise`, `client-slide`, `client-pop`) for rows, cards, the hint,
+   toasts, the panel and a changed status tag. Under reduced motion each only fades.
+10. A client's answer to a page is said back in a toast; the team's own moves are not.

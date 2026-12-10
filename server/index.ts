@@ -2137,11 +2137,19 @@ app.get('/api/canvases', async (req, res) => {
         list.map(async ({ meta }) => {
           /* previewed by a published frame, and dated by the last publish: never by the live canvas */
           const shown = await published.published(meta.id)
+          const canvas = store.getCanvas(meta.id)
           return {
             id: meta.id,
             name: meta.name,
             updatedAt: Math.max(meta.createdAt, ...shown.map((row) => row.publishedAt)),
             ...(shown[0] ? { previewFrameId: shown[0].frameId } : {}),
+            /* its pages and where each stands: the client's home is this list */
+            pages: canvas
+              ? canvasPages(canvas).map((page) => {
+                  const first = shown.find((row) => row.pageId === page.id)
+                  return { ...published.clientPage(page), ...(first ? { previewFrameId: first.frameId } : {}) }
+                })
+              : [],
           }
         }),
       ),

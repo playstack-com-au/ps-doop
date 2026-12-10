@@ -103,6 +103,18 @@ describe('page status', () => {
     expect(status?.byUserId).toBeUndefined()
   })
 
+  it("the client's list of canvases carries each page and where it stands", async () => {
+    const [listed] = await json<{ id: string; pages: (Page & { name: string; previewFrameId?: string })[] }[]>(
+      client.get('/api/canvases'),
+    )
+    expect(listed!.id).toBe(canvasId)
+    const page = listed!.pages.find((p) => p.id === pageId)!
+    expect(page.status).toMatchObject({ state: 'ready_for_review' })
+    expect(page.status?.byUserId).toBeUndefined()
+    /* previewed by a frame published on that page */
+    expect(page.previewFrameId).toBe(home)
+  })
+
   it('asking for changes needs a note or an open comment', async () => {
     const bare = await setStatus(client, { state: 'changes_requested' })
     expect(bare.status).toBe(400)

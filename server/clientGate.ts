@@ -16,12 +16,13 @@ export const CLIENT_ROUTES: ReadonlySet<string> = new Set([
   'GET /api/canvases',
   'GET /api/canvases/:id',
   'GET /api/canvases/:id/fonts',
-  /* commenting: who can be mentioned, a comment, a reply, closing a thread, moving a pin */
+  /* commenting on what was published to them: a comment on a frame, a reply, closing a
+     thread. Not a note on the bare canvas or moving a pin, which name places on the live
+     canvas. The people list answers empty for a client */
   'GET /api/canvases/:id/people',
-  'POST /api/canvases/:id/comments',
+  'POST /api/frames/:id/comments',
   'POST /api/comments/:id/replies',
   'POST /api/comments/:id/resolve',
-  'PATCH /api/comments/:id/anchor',
   /* taking up an invite while signed in */
   'POST /api/invites/:id/accept',
 ])

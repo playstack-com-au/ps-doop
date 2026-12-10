@@ -229,3 +229,30 @@ export function hasElementId(html: string, id: string): boolean {
   /* by the parsed attribute, whatever its quoting or case in the source */
   return findByElementId(parseDocument(html), id) !== undefined
 }
+
+/** Tags whose elements nobody comments on: they draw nothing of their own. */
+const UNSTAMPED = new Set(['html', 'head', 'body', 'script', 'style', 'link', 'meta', 'title', 'base', 'template'])
+
+/** Every element of the body given a stable id, the ones that have one left alone: what a
+ *  frame is published with (server/published.ts), so a comment left on the published copy
+ *  names an element the live frame carries too. Written back to front by source offset, so
+ *  nothing else in the markup moves. */
+export function stampEveryElementId(html: string): string {
+  const doc = parseDocument(html)
+  const body = documentElement(doc)
+    ?.childNodes.filter(isElement)
+    .find((el) => el.tagName === 'body')
+  if (!body) return html
+  const inserts: number[] = []
+  for (const el of walk(body)) {
+    if (UNSTAMPED.has(el.tagName.toLowerCase()) || attr(el, DOOP_ATTR.id) !== undefined) continue
+    const tag = el.sourceCodeLocation?.startTag
+    if (!tag) continue
+    const attrs = Object.values(el.sourceCodeLocation?.attrs ?? {})
+    inserts.push(attrs.length ? Math.max(...attrs.map((a) => a.endOffset)) : tag.startOffset + 1 + el.tagName.length)
+  }
+  let next = html
+  for (const at of inserts.sort((a, b) => b - a))
+    next = `${next.slice(0, at)} ${DOOP_ATTR.id}="${newElementId()}"${next.slice(at)}`
+  return next
+}

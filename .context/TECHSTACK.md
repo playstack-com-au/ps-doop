@@ -2064,6 +2064,26 @@ data-doop-webfonts>` for the roster families the frame names and does not load i
   addresses sign up; `NOTIFICATION_EMAILS` (off in production) switches the share and comment emails. Sessions
   last 90 days. The code mail is HTML (`server/emailLayout.ts`, names and colours from `shared/brand.ts`). Tests:
   `clientAccounts.server.test.ts`, `clientGate.test.ts`.
+- Published versions and drafts (`server/published.ts`, `server/drafts.ts`, `shared/drafts.ts`): the team works on
+  live frames; a client account is only ever sent published copies. `publishFrames` / `publishPage` stamp every
+  element of each frame with its `data-doop-id` (`stamp-every-element`, an annotation write), compose its document
+  and store it in `published_frames` (migration 0075) with the canvas's token and component blocks renamed
+  `data-published-*`, so the browser's composing leaves them alone. A frame's newest row is its published version;
+  a `removed` row takes it from clients. Rows are read from Postgres when asked; memory holds only which canvases
+  have any (`hasPublished`). A client's socket never joins the room (`clientConns` in `server/index.ts`):
+  `joinAsClient` sends `init` built from the published rows (`clientCanvas`: name, pages, frames, nothing else) and
+  its threads, `page:load` answers published frames, a publish sends `frame:updated` / `frame:deleted`, and
+  `toClients` forwards only client-thread comments, the canvas name and the page list. `GET /api/canvases/:id`
+  answers the same published canvas, and `/i/<id>` on a canvas with anything published draws the live frame only
+  for a signed-in non-client with a place on the canvas (`seesLiveFrames`), else the published version or 404.
+  Comments: `comments.client_thread` marks what a client is sent (a root it left, a note sent with a draft, each
+  person's reply under one that @mentions no agent) and `snapshot_id` the version a comment was left on; a client's
+  comment is anchored by the published copy's element id and never writes the live frame. Staff opening such a
+  thread see that version in the frame, read-only (`shownVersions` in the store, `VersionToggle`), with Show live.
+  Drafts (`drafts` table): the frames a fix is in and its reply, one open draft per frame (409); REST under
+  `/api/canvases/:id/drafts` (`POST`, `GET`, `PATCH /:draftId`, `POST /:draftId/publish`, `DELETE /:draftId`) and
+  `/api/canvases/:id/published` (`POST` a page or frames, `GET`, `/frames/:frameId`, `/:snapshotId`), edit role.
+  Tests: `published.server.test.ts`.
 - Canvas access: `canvasRole` in `server/access.ts` gives owners, members and workspace members
   edit, and share-link visitors the link's level (`none` / `view` / `comment` / `edit`). REST,
   the WebSocket room and MCP gate reads, comments and writes on it separately; spec in

@@ -438,7 +438,9 @@ export const FrameView = memo(function FrameView({
   const tool = useStore((s) => s.tool)
   /* a view or comment link: the frame can be selected and looked at, never
      moved, resized or edited — the server refuses those writes anyway */
-  const readOnly = useStore((s) => !canEditOpenCanvas(s))
+  /* a published version shown in the frame's place (a client's thread is open) is looked at, not edited */
+  const shownVersion = useStore((s) => s.shownVersions[frame.id])
+  const readOnly = useStore((s) => !canEditOpenCanvas(s)) || shownVersion !== undefined
   const select = useStore((s) => s.select)
   const flash = useStore((s) => s.flashes[frame.id])
   const stream = useStore((s) => s.streams[frame.id])
@@ -1160,10 +1162,14 @@ export const FrameView = memo(function FrameView({
     })
   }
 
-  const html = useThrottledValue(frame.html, 150)
+  const source = shownVersion ?? frame.html
+  const html = useThrottledValue(source, 150)
   /* the store holds the frame's source: the canvas's component stylesheets and token
      values are composed in here, so they follow the store with no frame update */
-  const { html: composed, shared } = useComposedFrame(html, { partial: !!stream })
+  const live = useComposedFrame(html, { partial: !!stream })
+  /* a published version is whole already: the canvas's styles as they are now are not composed in */
+  const composed = shownVersion === undefined ? live.html : html
+  const shared = shownVersion === undefined ? live.shared : ''
   const remoteEditor = editors[0]
 
   /* The iframe loads a bootstrap once; HTML is posted in and DOM-morphed in
@@ -1327,7 +1333,7 @@ export const FrameView = memo(function FrameView({
     return () => unregisterFrameWindow(frame.id, win)
   }, [runtimeReady, frame.id])
   useEffect(() => {
-    if (!runtimeReady || editing || suspendPost || html !== frame.html) return
+    if (!runtimeReady || editing || suspendPost || html !== source) return
     /* This render is behind the frame: effects run in a later task than their render, and
        the runtime's next edit can be saved in between. `localHtml` is that newer edit's by
        now, so the check below would take this document for someone else's and post it,
@@ -1358,7 +1364,7 @@ export const FrameView = memo(function FrameView({
     return () => {
       cancelled = true
     }
-  }, [runtimeReady, html, composed, shared, frame.html, frame.id, editing, suspendPost])
+  }, [runtimeReady, html, composed, shared, source, frame.html, frame.id, editing, suspendPost])
 
   /* ---- element comments ---- */
   const frameComments = useStore((s) => s.comments).filter((c) => c.frameId === frame.id)
@@ -2116,6 +2122,8 @@ export const FrameView = memo(function FrameView({
   useEffect(() => {
     function saveEdited(serialized: string, discrete: boolean, edit: number | null) {
       if (ephemeralFrames.has(frame.id)) return
+      /* a published version is being shown in the frame's place: nothing made on it is the frame's */
+      if (useStore.getState().shownVersions[frame.id] !== undefined) return
       /* the runtime's document carries what was composed into it (component stylesheets,
          token values): the store, the undo history and the server get its source */
       const edited = frameSource(serialized)

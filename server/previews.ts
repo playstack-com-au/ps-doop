@@ -97,6 +97,25 @@ export async function getImage(frame: Frame, req: ImageRequest): Promise<ImageRe
   return { status: 'ok', buf: await pending }
 }
 
+/** The image of a published version (server/published.ts): `frame` is that version as a
+ *  whole document. A version never changes, so its image is kept as long as the cache holds it. */
+export async function getPublishedImage(frame: Frame, snapshotId: string, req: ImageRequest): Promise<ImageResult> {
+  const key = `published:${snapshotId}:${req.ext}:${req.scale}:${req.ext === 'jpg' ? req.quality : ''}:${req.layer ?? ''}`
+  let pending = imgCache.get(key)?.buf
+  if (!pending) {
+    if (!(await consumeRenderBudget(req.ip, req.isAuthenticated))) return { status: 'rate-limited' }
+    pending = loadScreenshot().then(({ renderFrame }) =>
+      renderFrame(frame, req.scale, {
+        type: req.ext === 'jpg' ? 'jpeg' : 'png',
+        quality: req.quality,
+        layer: req.layer,
+      }),
+    )
+    remember(key, pending, renderStamp(frame))
+  }
+  return { status: 'ok', buf: await pending }
+}
+
 function imageKey(
   id: string,
   ext: 'png' | 'jpg',

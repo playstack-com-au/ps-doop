@@ -24,6 +24,7 @@ vi.mock('../server/db/persist.ts', () => ({
   saveProposal: () => {},
 }))
 vi.mock('../server/resident.ts', () => ({ onFeedback: () => {} }))
+vi.mock('../server/clients.ts', () => ({ isClient: async () => false }))
 vi.mock('../server/mailer.ts', () => ({ mailerConfigured: true, sendMail: mocks.sendMail }))
 vi.mock('../server/notificationPrefs.ts', () => ({ mailableForComments: mocks.mailable }))
 vi.mock('../server/workspaces.ts', () => ({

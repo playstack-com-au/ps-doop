@@ -38,7 +38,7 @@ import { canvasPages } from '../shared/pages.ts'
 import { FRAME_COMMENT_SELECTOR, isCanvasComment, type CommentAnchorInput } from '../shared/comments.ts'
 import { isElementId } from '../shared/elementId.ts'
 import { parseRunnerPick, runnerKey, type RunnerPick } from '../shared/agentRunner.ts'
-import { hasElementId, stampElementId } from './elementIds.ts'
+import { hasElementId, stampElementId, stampEveryElementId } from './elementIds.ts'
 import { decodeEscapedHtml, looksEscapedHtml, repairEscapedHtml } from './escapedHtml.ts'
 import { forgetLibrary } from './componentLibrary.ts'
 import {
@@ -1143,7 +1143,7 @@ export async function ensureElementId(
  *  comment lands on the frame at the point instead, so it is never lost. A
  *  client that sends no point (older apps) still gets a frame comment, one
  *  that is listed without a pin. */
-async function frameAnchor(frame: Frame, input: FrameAnchorInput, by: string): Promise<CommentAnchor> {
+function anchorPlacement(input: FrameAnchorInput) {
   const point =
     Number.isFinite(input.x) && Number.isFinite(input.y) ? { x: Number(input.x), y: Number(input.y) } : undefined
   const origin = input.elementOrigin
@@ -1158,7 +1158,11 @@ async function frameAnchor(frame: Frame, input: FrameAnchorInput, by: string): P
       ? { x: Number(origin.x), y: Number(origin.y) }
       : undefined
   const placement = { ...(point ? { point } : {}), ...(elementOrigin ? { elementOrigin } : {}) }
-  const snippet = String(input.snippet ?? '').slice(0, 400)
+  return { point, placement, snippet: String(input.snippet ?? '').slice(0, 400) }
+}
+
+async function frameAnchor(frame: Frame, input: FrameAnchorInput, by: string): Promise<CommentAnchor> {
+  const { point, placement, snippet } = anchorPlacement(input)
   const selector = String(input.selector ?? '').trim()
   const onElement = selector !== '' && selector !== FRAME_COMMENT_SELECTOR
   if (
@@ -1183,20 +1187,73 @@ async function frameAnchor(frame: Frame, input: FrameAnchorInput, by: string): P
   return { frame, snippet: '', ...(point ? { point } : {}) }
 }
 
+/** An anchor on a published copy of the frame (server/published.ts), as a client account
+ *  leaves one: the element by the id the copy carries, else the frame at the point. The live
+ *  frame is never written for it. */
+function publishedAnchor(frame: Frame, input: FrameAnchorInput, publishedHtml: string): CommentAnchor {
+  const { point, placement, snippet } = anchorPlacement(input)
+  if (isElementId(input.elementId) && hasElementId(publishedHtml, input.elementId))
+    return { frame, elementId: input.elementId, snippet, ...placement }
+  return { frame, snippet: '', ...(point ? { point } : {}) }
+}
+
 export async function addElementComment(
   frameId: string,
   input: FrameAnchorInput & { text: string; mentions?: ResolvedMentions },
   from: string,
   fromUserId?: string,
+  /** the published version a client account left it on: the thread is one clients are shown */
+  onPublished?: { id: string; html: string },
 ): Promise<ElementComment | undefined> {
   const frame = store.getFrame(frameId)
   if (!frame || !input.text.trim()) return undefined
   await loadComments(frame.canvasId)
-  const anchor = await frameAnchor(frame, input, from)
+  const anchor = onPublished ? publishedAnchor(frame, input, onPublished.html) : await frameAnchor(frame, input, from)
   /* a frame deleted while its element was being stamped takes no comment */
   if (!store.getFrame(frameId)) return undefined
-  return postComment(frame.canvasId, anchor, input.text, from, fromUserId, 'user', undefined, input.mentions)
+  return postComment(
+    frame.canvasId,
+    anchor,
+    input.text,
+    from,
+    fromUserId,
+    'user',
+    undefined,
+    input.mentions,
+    onPublished ? { clientThread: true, snapshotId: onPublished.id } : undefined,
+  )
 }
+
+/** A note to the client on a frame, from the team: a thread clients are shown that no client
+ *  started (a fix sent with no comment to answer, server/drafts.ts). */
+export async function addClientNote(
+  frameId: string,
+  text: string,
+  from: string,
+  fromUserId: string | undefined,
+  snapshotId: string,
+): Promise<ElementComment | undefined> {
+  const frame = store.getFrame(frameId)
+  if (!frame || !text.trim()) return undefined
+  await loadComments(frame.canvasId)
+  return postComment(
+    frame.canvasId,
+    { frame, snippet: '', point: { x: 24, y: 24 } },
+    text,
+    from,
+    fromUserId,
+    'user',
+    undefined,
+    NO_MENTIONS,
+    {
+      clientThread: true,
+      snapshotId,
+    },
+  )
+}
+
+/** Nobody mentioned, whatever the text says: what a client writes, and what is written to one. */
+export const NO_MENTIONS: ResolvedMentions = { ids: [], roleText: '' }
 
 /** The anchor as it is written onto a comment; what the anchor does not
  *  carry is absent, so a moved comment sheds its old frame, element or page. */
@@ -1341,6 +1398,24 @@ export function stampElementIds(
     actor: resolveActor({ name: next.updatedBy, kind: 'user' }),
   })
   return { frame: next, stamps }
+}
+
+/** Every element of a frame given its id, as one annotation write (elementIds.ts
+ *  `stampEveryElementId`): what publishing does first. The frame as it stands afterwards;
+ *  nothing for a missing frame or one being streamed into. */
+export function stampEveryElement(frameId: string): Frame | undefined {
+  const frame = store.getFrame(frameId)
+  if (!frame || isFrameStreaming(frameId)) return undefined
+  const html = stampEveryElementId(frame.html)
+  if (html === frame.html) return frame
+  const next = store.updateFrame(frameId, { html }, frame.updatedBy, { annotation: true })
+  if (!next) return undefined
+  broadcast(next.canvasId, {
+    type: 'frame:updated',
+    frame: next,
+    actor: resolveActor({ name: next.updatedBy, kind: 'user' }),
+  })
+  return next
 }
 
 /** The canvas write entry (server/canvasWrites.ts), which imports this module: reached when a
@@ -1495,6 +1570,8 @@ function postComment(
   parentId?: string,
   /** the people the text @mentions, read by the caller (server/canvasPeople.ts) */
   mentions?: ResolvedMentions,
+  /** a root clients are shown, and the published version it was left on */
+  client?: Pick<ElementComment, 'clientThread' | 'snapshotId'>,
 ): ElementComment | undefined {
   const clean = text.trim()
   if (!clean) return undefined
@@ -1518,6 +1595,12 @@ function postComment(
     at,
     ...(mentioned ? { forAgent: true, targetAgent: mentioned.name } : {}),
     ...(parentId ? { parentId } : {}),
+    ...(client?.snapshotId ? { snapshotId: client.snapshotId } : {}),
+    /* a person's reply in a thread clients are shown goes to them too. One that calls an agent
+       is a note to the agent, and an agent's own answer waits to be sent (server/drafts.ts) */
+    ...(client?.clientThread || (kind === 'user' && !mentioned && parentId && rootOf(list, parentId)?.clientThread)
+      ? { clientThread: true }
+      : {}),
   }
   prepend(commentLog, canvasId, comment)
   stored.saveComment(comment)
@@ -1548,6 +1631,8 @@ function postComment(
   })
   return comment
 }
+
+const rootOf = (list: readonly ElementComment[], rootId: string) => list.find((c) => c.id === rootId)
 
 /** The whole conversation a comment belongs to, oldest first. */
 export function commentThread(comment: ElementComment): ElementComment[] {

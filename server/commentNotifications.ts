@@ -1,3 +1,4 @@
+import { isClient } from './clients.ts'
 import * as actions from './actions.ts'
 import { store } from './store.ts'
 import { workspaceMemberIds } from './workspaces.ts'
@@ -65,7 +66,9 @@ export async function recipientsFor(canvas: Canvas, comment: ElementComment, act
   ])
   const ids = new Set([...holders, ...readers])
   if (actorKind === 'user' && comment.fromUserId) ids.delete(comment.fromUserId)
-  return [...ids]
+  /* a client account hears only of the comments it is shown (server/published.ts) */
+  const told = await Promise.all([...ids].map(async (id) => comment.clientThread || !(await isClient(id))))
+  return [...ids].filter((_, i) => told[i])
 }
 
 export function onCanvasEvent(canvasId: string, event: CanvasEvent): void {

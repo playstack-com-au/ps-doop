@@ -1531,6 +1531,8 @@ export function deleteCanvas(canvasId: string) {
   purge(t.decisions, () => db.delete(t.decisions).where(eq(t.decisions.canvasId, canvasId)))
   purge(t.memoryProposals, () => db.delete(t.memoryProposals).where(eq(t.memoryProposals.canvasId, canvasId)))
   purge(t.canvasMembers, () => db.delete(t.canvasMembers).where(eq(t.canvasMembers.canvasId, canvasId)))
+  purge(t.publishedFrames, () => db.delete(t.publishedFrames).where(eq(t.publishedFrames.canvasId, canvasId)))
+  purge(t.drafts, () => db.delete(t.drafts).where(eq(t.drafts.canvasId, canvasId)))
   purge(t.canvasInvites, () => db.delete(t.canvasInvites).where(eq(t.canvasInvites.canvasId, canvasId)))
   purge(t.canvases, () => db.delete(t.canvases).where(eq(t.canvases.id, canvasId)))
 }
@@ -1983,6 +1985,8 @@ async function writeComment(c: ElementComment): Promise<void> {
     resolvedBy: c.resolvedBy ?? null,
     resolvedAt: c.resolvedAt ?? null,
     parentId: c.parentId ?? null,
+    clientThread: c.clientThread ?? false,
+    snapshotId: c.snapshotId ?? null,
   }
   await db
     .insert(t.comments)
@@ -2041,6 +2045,8 @@ function commentOf(row: typeof t.comments.$inferSelect): ElementComment {
     ...(row.resolvedBy != null ? { resolvedBy: row.resolvedBy } : {}),
     ...(row.resolvedAt != null ? { resolvedAt: row.resolvedAt } : {}),
     ...(row.parentId != null ? { parentId: row.parentId } : {}),
+    ...(row.clientThread ? { clientThread: true } : {}),
+    ...(row.snapshotId != null ? { snapshotId: row.snapshotId } : {}),
   }
 }
 

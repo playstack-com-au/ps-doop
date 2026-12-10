@@ -53,10 +53,9 @@ describe('the client route gate', () => {
   it('lists no write to a canvas, a frame, a key or an account', () => {
     const writes = [...CLIENT_ROUTES].filter((route) => !route.startsWith('GET '))
     expect(writes.sort()).toEqual([
-      'PATCH /api/comments/:id/anchor',
-      'POST /api/canvases/:id/comments',
       'POST /api/comments/:id/replies',
       'POST /api/comments/:id/resolve',
+      'POST /api/frames/:id/comments',
       'POST /api/invites/:id/accept',
     ])
   })

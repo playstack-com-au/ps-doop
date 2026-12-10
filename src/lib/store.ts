@@ -161,6 +161,9 @@ export interface State {
   /** frameId -> actor currently streaming a design into it */
   /** frame id -> the agent streaming into it (agentKey: shared/agentIdentity.ts) */
   streams: Record<string, StreamActor>
+  /** frames shown as a published version instead of live, by frame id: the version's document.
+   *  A frame shown this way is read-only (FrameView) */
+  shownVersions: Record<string, string>
   /** a transient toast — in the store so long actions fired from surfaces
    *  that close at once (a context menu) can still report back. A `busy`
    *  notice (an export in flight) stays up until the next notice replaces it. */
@@ -352,6 +355,8 @@ export interface State {
   setGuideLocal(id: string, guide: CanvasGuide | null): void
   flash(frameId: string, color: string): void
   setStream(frameId: string, actor: StreamActor | null): void
+  /** show a frame as one of its published versions (its document), or live again (null) */
+  showVersion(frameId: string, html: string | null): void
 }
 
 const LAYERS_OPEN_KEY = 'doop:layers-open'
@@ -465,6 +470,7 @@ export const useStore = create<State>((set, get) => ({
   notice: null,
   flashes: {},
   streams: {},
+  shownVersions: {},
 
   setCanvas: (wire, loadedPageIds) =>
     set((s) => {
@@ -1011,6 +1017,11 @@ export const useStore = create<State>((set, get) => ({
         canvas: { ...s.canvas, guides: next },
         ...(!guide && s.selectedGuideId === id ? { selectedGuideId: null } : {}),
       }
+    }),
+  showVersion: (frameId, html) =>
+    set((s) => {
+      const { [frameId]: _shown, ...rest } = s.shownVersions
+      return { shownVersions: html === null ? rest : { ...rest, [frameId]: html } }
     }),
   setStream: (frameId, actor) =>
     set((s) => {

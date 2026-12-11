@@ -45,7 +45,7 @@ import { FIRST_CANVAS_PATH, SIGNUP_PARAM, parseSignupMethod } from '../shared/fi
 import { localAgentRouter, handleLocalAgentMcp, wake as wakeUserWork } from './localAgent.ts'
 import { handleGeminiCloudMcp } from './geminiCloudMcp.ts'
 import { analyticsConfig } from './analytics.ts'
-import { mailSentTo } from './mailer.ts'
+import { mailSentTo, reportMailer } from './mailer.ts'
 import { emailChangeAvailable } from './emailChange.ts'
 import { geminiCloudWorkerFor } from './geminiCloudRuns.ts'
 import http from 'node:http'
@@ -4767,6 +4767,7 @@ server.listen({ port: PORT, host: HOST }, () => {
       ? '⟡ image generation  on — each user’s connected ChatGPT/OpenAI account, else this server’s OPENAI_API_KEY'
       : '⟡ image generation  on for users with a connected ChatGPT/OpenAI account only (set OPENAI_API_KEY to cover everyone else)',
   )
+  reportMailer()
   /* from here on a blocked event loop is noticed from outside it (server/stallWatchdog.ts) */
   startStallWatchdog()
   /* and what it holds against what it has loaded, every few minutes (production) */

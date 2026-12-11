@@ -27,7 +27,7 @@ export const Doop: Story = {
   ),
 }
 
-/** The Disc-D with its dot hopping: the home greeting's mark, and the loading mark. */
+/** The mark with its antenna dot hopping: the home greeting's mark, and the loading mark. */
 export const DoopAnimated: Story = {
   render: () => (
     <div className="flex items-end gap-6 text-ink">

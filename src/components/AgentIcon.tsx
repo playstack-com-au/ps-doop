@@ -1,4 +1,4 @@
-/** Brand icons for well-known agents; the Doop mark otherwise. The marks
+/** Brand icons for well-known agents; the app's own agent mark otherwise. The marks
  *  themselves come from the BrandMark registry — this only knows which agent
  *  wears which brand. */
 

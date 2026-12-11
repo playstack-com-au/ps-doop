@@ -49,7 +49,7 @@ import {
 import { useT, type PlainMessageKey } from '../lib/i18n'
 
 /**
- * The home page's front door: the hopping Disc-D, a greeting, a strip of
+ * The home page's front door: the mark with its hopping dot, a greeting, a strip of
  * suggestion chips, the composer that starts a canvas from a prompt, and the
  * "connect your designs" bar under it — all over the brand's gradient wave.
  *

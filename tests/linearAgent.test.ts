@@ -135,7 +135,7 @@ beforeEach(async () => {
       if (query.includes('DoopAgentIdentity'))
         return Response.json({
           data: {
-            viewer: { id: appUserId, name: 'Doop' },
+            viewer: { id: appUserId, name: 'Playstack' },
             organization: { id: organizationId, name: 'Design workspace' },
           },
         })
@@ -174,10 +174,10 @@ describe('Linear agent installation', () => {
     )
   })
 
-  it('does not transfer installation or billing to another Doop user', async () => {
+  it('does not transfer installation or billing to another Playstack user', async () => {
     const { url } = await startInstall('stranger')
     await expect(finishInstall('stranger', new URL(url).searchParams.get('state')!, 'code')).rejects.toThrow(
-      'already has a Doop installer',
+      'already has a Playstack installer',
     )
     expect((await db.select().from(linearInstallations))[0]?.userId).toBe(userId)
   })

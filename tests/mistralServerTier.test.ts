@@ -68,7 +68,7 @@ describe('the mistral server tier', () => {
     stubMistralTier()
     mocks.fetch.mockResolvedValue(completion('Done'))
     const model = await pickModel('alice')
-    expect(model).toMatchObject({ provider: 'mistral', label: 'Doop (mistral-large-4)' })
+    expect(model).toMatchObject({ provider: 'mistral', label: 'Playstack (mistral-large-4)' })
     expect(model?.userId).toBeUndefined()
     expect(await model!.run(request)).toMatchObject({ stop_reason: 'end_turn' })
     const [url, init] = mocks.fetch.mock.calls[0] as [string, RequestInit]
@@ -86,7 +86,7 @@ describe('the mistral server tier', () => {
     stubEnv('DOOP_AGENT_MISTRAL_MODEL', 'mistral-small-4')
     mocks.fetch.mockResolvedValue(completion('Hej'))
     const model = await pickModel(undefined)
-    expect(model?.label).toBe('Doop (mistral-small-4)')
+    expect(model?.label).toBe('Playstack (mistral-small-4)')
     await model!.run(request)
     expect(JSON.parse(String((mocks.fetch.mock.calls[0] as [string, RequestInit])[1].body)).model).toBe(
       'mistral-small-4',
@@ -96,7 +96,7 @@ describe('the mistral server tier', () => {
   it('describes images on Mistral Small, like the Anthropic tier uses Haiku', () => {
     stubMistralTier()
     const describer = serverDescriber('mistral')
-    expect(describer).toMatchObject({ provider: 'mistral', label: 'Doop (mistral-small-4)' })
+    expect(describer).toMatchObject({ provider: 'mistral', label: 'Playstack (mistral-small-4)' })
     expect(serverDescriber('mistral')?.run).toBeTypeOf('function')
   })
 

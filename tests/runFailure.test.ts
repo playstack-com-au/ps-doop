@@ -73,15 +73,17 @@ describe('failureDetail', () => {
 
 describe('crashReason', () => {
   it('falls back to the generic line without a detail', () => {
-    expect(crashReason('Doop', 'Claude CLI', undefined)).toBe(
-      'Doop hit a snag before finishing. Retry when you are ready.',
+    expect(crashReason('Playstack', 'Claude CLI', undefined)).toBe(
+      'Playstack hit a snag before finishing. Retry when you are ready.',
     )
-    expect(crashReason('Doop', 'Claude CLI', '  ')).toBe('Doop hit a snag before finishing. Retry when you are ready.')
+    expect(crashReason('Playstack', 'Claude CLI', '  ')).toBe(
+      'Playstack hit a snag before finishing. Retry when you are ready.',
+    )
   })
 
   it('quotes the connection', () => {
-    expect(crashReason('Doop', 'Claude CLI (sonnet)', 'Not logged in')).toBe(
-      'Doop could not finish. Claude CLI (sonnet) said: “Not logged in” Retry when you are ready.',
+    expect(crashReason('Playstack', 'Claude CLI (sonnet)', 'Not logged in')).toBe(
+      'Playstack could not finish. Claude CLI (sonnet) said: “Not logged in” Retry when you are ready.',
     )
   })
 })
@@ -142,7 +144,7 @@ describe('a harness run that does not succeed', () => {
       harness({ success: false, text: 'Claude AI usage limit reached|1795500000' }),
     )
     expect(card.failureReason).toBe(
-      'Doop could not finish. Claude CLI (sonnet) said: “Claude AI usage limit reached|1795500000” Retry when you are ready.',
+      'Playstack could not finish. Claude CLI (sonnet) said: “Claude AI usage limit reached|1795500000” Retry when you are ready.',
     )
     /* the harness gets its own, wider turn limit */
     expect(runHarness.mock.calls[0]?.[0].maxTurns).toBe(200)
@@ -176,7 +178,7 @@ describe('a harness run that does not succeed', () => {
       ),
     )
     expect(card.failureReason).toBe(
-      'Doop could not finish. Claude (sonnet) said: “Your credit balance is too low to access the Anthropic API.” Retry when you are ready.',
+      'Playstack could not finish. Claude (sonnet) said: “Your credit balance is too low to access the Anthropic API.” Retry when you are ready.',
     )
   })
 
@@ -186,7 +188,7 @@ describe('a harness run that does not succeed', () => {
       'c6',
       api(() => Promise.resolve(undefined), 'ann'),
     )
-    expect(card.failureReason).toBe('Doop hit a snag before finishing. Retry when you are ready.')
+    expect(card.failureReason).toBe('Playstack hit a snag before finishing. Retry when you are ready.')
   })
 })
 

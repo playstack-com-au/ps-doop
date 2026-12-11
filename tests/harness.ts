@@ -227,7 +227,7 @@ function waitForBind(proc: ChildProcess, port: number): Promise<string | undefin
   if (!out) throw new Error('server stdout is not piped')
   return new Promise((resolve) => {
     let log = ''
-    const listening = new RegExp(`doop server     (http://\\S+:${port})(?:\\s|$)`)
+    const listening = new RegExp(`Playstack server +(http://\\S+:${port})(?:\\s|$)`)
     const onData = (chunk: Buffer) => {
       log += chunk.toString()
       const match = listening.exec(log)

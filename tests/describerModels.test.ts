@@ -67,5 +67,5 @@ it('is null for the server tier without a key, and Haiku on the Anthropic key', 
   vi.stubEnv('ANTHROPIC_API_KEY', '')
   expect(serverDescriber()).toBeNull()
   vi.stubEnv('ANTHROPIC_API_KEY', 'sk-ant-test')
-  expect(serverDescriber()).toMatchObject({ provider: 'anthropic', label: 'Doop (claude-haiku-5-5)' })
+  expect(serverDescriber()).toMatchObject({ provider: 'anthropic', label: 'Playstack (claude-haiku-5-5)' })
 })

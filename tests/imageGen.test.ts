@@ -133,7 +133,7 @@ describe('who pays', () => {
   it('explains what to connect when nothing can pay', async () => {
     mockedGetAccounts.mockResolvedValue([])
     await expect(generateImage('u1', { prompt: 'x' })).rejects.toThrow(
-      /connect a ChatGPT subscription, an OpenAI API key, a Gemini API key or a custom provider with image models in Settings → Doop Agent/,
+      /connect a ChatGPT subscription, an OpenAI API key, a Gemini API key or a custom provider with image models in Settings → Playstack Agent/,
     )
   })
 
@@ -159,7 +159,7 @@ describe('who pays', () => {
       { enabled: true, userId: 'u1', kind: 'anthropic-key', apiKey: 'sk-ant', connectedAt: 2 },
     ])
     await expect(generateImage('u1', { prompt: 'x' })).rejects.toThrow(
-      /ChatGPT connection is switched off\. Switch it on in Settings → Doop Agent/,
+      /ChatGPT connection is switched off\. Switch it on in Settings → Playstack Agent/,
     )
   })
 

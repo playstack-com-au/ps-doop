@@ -73,7 +73,7 @@ describe('changing the sign-in email', () => {
 
     /* the current address is asked first; the new one hears nothing yet */
     const confirmation = await newestMail(server, 'ada@old.test')
-    expect(confirmation.subject).toBe('Confirm your new doop sign-in email')
+    expect(confirmation.subject).toBe('Confirm your new Playstack sign-in email')
     expect(confirmation.text).toContain('ada@new.test')
     expect(await mailTo(server, 'ada@new.test')).toEqual([])
 
@@ -87,7 +87,7 @@ describe('changing the sign-in email', () => {
     expect(approved.headers.get('location')).toBe(CONFIRMED)
     expect((await sessionUser(ada))?.email).toBe('ada@old.test')
     const verification = await newestMail(server, 'ada@new.test')
-    expect(verification.subject).toBe('Verify your new doop sign-in email')
+    expect(verification.subject).toBe('Verify your new Playstack sign-in email')
     expect(verification.text).toContain('ada@old.test')
 
     /* opened signed out, the link waits for a sign-in and changes nothing */
@@ -107,7 +107,7 @@ describe('changing the sign-in email', () => {
 
     /* the old address is told, and no longer signs in */
     const notice = (await mailTo(server, 'ada@old.test')).at(-1)
-    expect(notice?.subject).toBe('Your doop sign-in email changed')
+    expect(notice?.subject).toBe('Your Playstack sign-in email changed')
     expect(notice?.text).toContain('ada@new.test')
     expect((await signIn(new Client(server), 'ada@new.test')).status).toBe(200)
     expect((await signIn(new Client(server), 'ada@old.test')).status).toBe(401)

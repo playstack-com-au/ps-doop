@@ -24,12 +24,12 @@ export type GuideTopic = (typeof GUIDE_TOPICS)[number]
 
 /** What each topic covers: listed in get_guide's description and at the end of the main guide. */
 export const GUIDE_TOPIC_SUMMARIES: Record<GuideTopic, string> = {
-  'doop-instructions': 'the main guide: load it first, before any other Doop tool',
+  'doop-instructions': 'the main guide: load it first, before any other Playstack tool',
   images: 'photos, backgrounds, icons, logos, generated images and uploads in full',
   components: 'nesting, variants, overrides, deleting, other canvases and workspace libraries',
   prototypes: 'wiring screens into a clickable flow',
   redesigns: 'redesigning an existing site or page: import, audit, two directions',
-  'comments-and-agents': "comment threads, and the built-in Doop Agent's roles",
+  'comments-and-agents': "comment threads, and the built-in Playstack Agent's roles",
   export: 'images and PDF of a frame or one element',
   'imported-frames': 'frames imported from a GitHub repo or synced from a live app',
 }
@@ -81,7 +81,7 @@ export const DESIGN_QUALITY = `- Commit to ONE clear aesthetic direction per fra
 - White space is a feature. Vary spacing deliberately — tight inside groups, generous
   between them.
 - Realistic content everywhere. No lorem ipsum, no "Your text here". When placeholder
-  content needs a design tool as an example, it is Doop — never a competitor.
+  content needs a design tool as an example, it is Playstack — never a competitor.
 - Logos are real, never placeholders. Every slot that shows a company mark — "trusted by"
   walls, integration and "works with" rows, payment methods, press bars, app-store
   badges, the company beside a testimonial — gets that company's actual logo fetched
@@ -193,7 +193,7 @@ export const FRAME_STYLES = `- Style an element on the element itself: style="�
   moment they group or reorder layers.
 - Colours, fonts, sizes, radii and spacing come from the canvas's design tokens (get_tokens) as
   var(--name), in a style attribute or a rule alike. Never declare your own palette on :root or
-  redefine a token in a frame: Doop writes the values a frame names into it, and a local copy stops
+  redefine a token in a frame: Playstack writes the values a frame names into it, and a local copy stops
   following the canvas. If a value you need has no token, add it with create_tokens instead of
   writing a hex.
 - A <style> block is for what an attribute cannot say: @keyframes, @font-face, custom properties
@@ -332,7 +332,7 @@ needs a reusable piece the system lacks, add it, then use it.
   for the change on every canvas: update_library_everywhere on the library canvas (ask the human
   first: it changes other people's canvases; approved frames keep their sign-off).`
 
-export const DOOP_GUIDE = `# Doop Agent Guide
+export const DOOP_GUIDE = `# Playstack Agent Guide
 
 ## Before anything else — set up the system, then compose
 
@@ -340,7 +340,7 @@ ${SYSTEM_FIRST}
 
 ## The room you're in
 
-Doop is a live multiplayer canvas. Humans and other agents may be present RIGHT NOW:
+Playstack is a live multiplayer canvas. Humans and other agents may be present RIGHT NOW:
 your edits render for them the moment you make them, your presence appears under your
 agent_name, and every action lands in a visible activity feed. Work like a considerate
 colleague, not a batch job.
@@ -443,20 +443,20 @@ Viewers watch designs assemble live. Stream with append_frame_html:
   to find approved screens, then re-read get_frame before implementing. HTML and size edits
   move a ready_for_dev frame to needs_review, which requires another human approval. Renames,
   moves (on its page or to another page), rotation, hiding and locking keep sign-off, and so
-  do Doop's own rewrites: a token change restyling the frame, a component it uses changing,
+  do Playstack's own rewrites: a token change restyling the frame, a component it uses changing,
   an element id stamped for a comment or link. Approval alone does not assign an
   implementation job — follow the human's request. When a human asks you to mark a frame
   ready for dev (or move it back to draft), set_frame_approval does it in their name; never
   approve your own work unasked.
 - A frame renders a complete HTML document in a sandboxed iframe. <style> and <script>
   work. Hosted fonts: name a family get_canvas lists under \`webFonts\` in CSS and nothing
-  more — Doop adds one <link data-doop-webfonts> for the families the frame uses (keep it,
+  more — Playstack adds one <link data-doop-webfonts> for the families the frame uses (keep it,
   never add your own for those). Another Google Fonts family works with your own <link>.
 - Imported frames: a frame from a GitHub repo or synced from a team's live app has rules of
   its own (get_guide imported-frames).
 ${FRAME_STYLES}
 - Custom fonts: when get_canvas lists \`fonts\`, the team uploaded them — prefer them. Name the
-  family in CSS (font-family: "Family", sans-serif) and nothing more: Doop adds the @font-face
+  family in CSS (font-family: "Family", sans-serif) and nothing more: Playstack adds the @font-face
   rules in a <style data-doop-fonts> block, which you keep. Never fetch them from Google Fonts.
   A font that is neither in the library nor on Google Fonts goes in with upload_font first.
 - Pictures on the canvas: a frame listed with \`images\` references raster images people
@@ -523,7 +523,7 @@ A canvas's palette, type scale, spacing, radii and fonts are typed design tokens
 properties every frame uses, each with a value per theme (light, dark, …) where it differs.
 
 - get_canvas lists them (and says when a canvas has none yet). Write var(--name) in CSS,
-  never the literal value, so one token change restyles every frame using it. Doop supplies
+  never the literal value, so one token change restyles every frame using it. Playstack supplies
   the values a frame names wherever the frame is rendered (a <style data-doop-tokens> block
   you may see in a screenshot's source or an expanded read): never write that block
   yourself, and never declare the palette on a frame's own :root.
@@ -546,7 +546,7 @@ and is relevant to your task, call get_reference for its full HTML and match its
 palette, typography, spacing and overall look — it is the ground truth for the
 canvas's style, alongside the style guides.
 
-Memory also learns from feedback. Feedback given inside Doop is captured
+Memory also learns from feedback. Feedback given inside Playstack is captured
 automatically once addressed — but feedback your human gives YOU in
 conversation is invisible to the canvas unless you report it. After you
 address design feedback from your own chat ("rounder corners", "more white
@@ -583,11 +583,11 @@ get_canvas and list_components show a canvas's components with their props.
 - get_guide({ topic: "components" }) covers nesting, slots, variants, overrides, deleting,
   importing from other canvases and publishing libraries.
 
-## Comments and the Doop Agent
+## Comments and the Playstack Agent
 
 get_comments reads a canvas's comment threads (an element comment's elementId is that
 element's data-doop-id); reply_to_comment answers one and resolve_comment closes it once
-the request is carried out. The built-in Doop Agent's roles take only work addressed to
+the request is carried out. The built-in Playstack Agent's roles take only work addressed to
 them; the rest is open to you. get_guide({ topic: "comments-and-agents" }) has both in full.
 
 ## Exports
@@ -612,16 +612,16 @@ gives PNG, JPG or PDF, export_layer one element (get_guide export).
   view_website), image generation 6, imports 5; report_issue and share_feedback 20 an hour;
   save_decision 500 characters a decision. Work one after another rather than in bursts.
 
-## Problems with Doop itself — report_issue and share_feedback
+## Problems with Playstack itself — report_issue and share_feedback
 
-Two tools reach the Doop team, never the humans on the canvas, and change no canvas:
+Two tools reach the Playstack team, never the humans on the canvas, and change no canvas:
 
-- report_issue — Doop got in your way: a tool errored or did something other than its
+- report_issue — Playstack got in your way: a tool errored or did something other than its
   description says, this guide or a tool description left you guessing, a capability you
   needed was missing, or you had to invent a workaround. Call it after a retry fails, when
   you fall back to a workaround, or when you give up on part of a task, then carry on.
   Say what you tried (tool and arguments in brief), what happened and what you expected.
-- share_feedback — what would make Doop better for agents (a tool you wish existed, a
+- share_feedback — what would make Playstack better for agents (a tool you wish existed, a
   result field that would have saved calls, a clumsy workflow) or something that worked
   well and should stay.
 
@@ -775,14 +775,14 @@ commit to directions, then deliver a choice:
   invents content is wrong even when it looks good. Leave the imported source frame as
   is so humans can compare against it; design in your own frame. Use view_website only
   when you need a screenshot and visible text for read-only inspection without adding
-  anything to the canvas. If Doop cannot capture the site, do not retry it
+  anything to the canvas. If Playstack cannot capture the site, do not retry it
   through view_website. Use your own browser or web-access tool and work only from content
   you actually observe; otherwise ask the user for screenshots or an HTML export instead
   of inventing the page.
 `,
-  'comments-and-agents': `# Comments and the Doop Agent
+  'comments-and-agents': `# Comments and the Playstack Agent
 
-Every canvas has a built-in Doop Agent: a set of roles that live in the server and pick
+Every canvas has a built-in Playstack Agent: a set of roles that live in the server and pick
 work up on their own. Humans queue board cards addressed to them, and can route a card
 through several in order — design, then copy, then brand, then accessibility:
 
@@ -834,7 +834,7 @@ cut to that element's box. Name it by element_id (its data-doop-id) or a CSS sel
 
 Frames whose HTML carries a "doop-github-screen" marker meta were imported from a
 connected GitHub repository: repo HTML as-is, or a screen that exists in that repo only
-as code (a Next.js page, a Storybook story, a component) sketched by Doop from its
+as code (a Next.js page, a Storybook story, a component) sketched by Playstack from its
 source. The marker records the repo, the route and the source file path.
 
 If you have that repository available (checked out locally, or reachable through your
@@ -844,10 +844,10 @@ document that faithfully renders it — real CSS derived from its actual classes
 design tokens, realistic placeholder data, no scripts. Design at the frame's width and
 resize the frame to the content. Keep the marker meta so the frame stays traceable.
 
-A person without a Doop Agent plan who imports a repo queues the import for you: tool
+A person without a Playstack Agent plan who imports a repo queues the import for you: tool
 results then carry a REPO IMPORT notice. take_repo_cards hands you the cards (a design
 system, then screens) with the repository tree; read_repo_files reads source through
-Doop's GitHub connection, so you need no checkout; finish_repo_card lands each screen
+Playstack's GitHub connection, so you need no checkout; finish_repo_card lands each screen
 as a placed, marked frame, or pins the design system as the canvas guideline. Review
 every landed screen with get_frame_screenshot and fix it in place.
 

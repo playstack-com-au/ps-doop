@@ -1363,20 +1363,20 @@ export function startCallbackCatcher(): Promise<boolean> {
           400,
           error ? 'Connection refused' : 'Nothing to do here',
           error
-            ? `OpenAI reported: ${url.searchParams.get('error_description') || error}. You can close this tab and try again in Doop.`
+            ? `OpenAI reported: ${url.searchParams.get('error_description') || error}. You can close this tab and try again in Playstack.`
             : 'This page only handles the ChatGPT sign-in redirect.',
         )
       }
       const userId = userIdForState(state, 'chatgpt')
-      if (!userId) return finish(400, 'That sign-in expired', 'Start the connection again from Doop.')
+      if (!userId) return finish(400, 'That sign-in expired', 'Start the connection again from Playstack.')
       completeChatgptAuth(userId, url.toString()).then(
         () => {
-          finish(200, 'ChatGPT connected', 'You can close this tab — Doop already knows. Back to designing.')
+          finish(200, 'ChatGPT connected', 'You can close this tab — Playstack already knows. Back to designing.')
           /* one flow per listener: the code is spent and the port goes back */
           stopCatcher()
         },
         (err: unknown) => {
-          finish(400, "That didn't work", err instanceof Error ? err.message : 'Try connecting again from Doop.')
+          finish(400, "That didn't work", err instanceof Error ? err.message : 'Try connecting again from Playstack.')
         },
       )
     })
@@ -1423,19 +1423,19 @@ export function startMistralCallbackCatcher(): Promise<boolean> {
           400,
           error ? 'Connection refused' : 'Nothing to do here',
           error
-            ? `Mistral reported: ${url.searchParams.get('error_description') || error}. You can close this tab and try again in Doop.`
+            ? `Mistral reported: ${url.searchParams.get('error_description') || error}. You can close this tab and try again in Playstack.`
             : 'This page only handles the Le Chat sign-in redirect.',
         )
       }
       const userId = userIdForState(state, 'mistral-sub')
-      if (!userId) return finish(400, 'That sign-in expired', 'Start the connection again from Doop.')
+      if (!userId) return finish(400, 'That sign-in expired', 'Start the connection again from Playstack.')
       completeMistralSubAuth(userId, url.toString()).then(
         () => {
-          finish(200, 'Le Chat connected', 'You can close this tab — Doop already knows. Back to designing.')
+          finish(200, 'Le Chat connected', 'You can close this tab — Playstack already knows. Back to designing.')
           stopMistralCatcher()
         },
         (err: unknown) => {
-          finish(400, "That didn't work", err instanceof Error ? err.message : 'Try connecting again from Doop.')
+          finish(400, "That didn't work", err instanceof Error ? err.message : 'Try connecting again from Playstack.')
         },
       )
     })
@@ -1618,9 +1618,10 @@ const REFRESH_MARGIN_MS = 120_000
 const DAY_MS = 86_400_000
 
 /** What the card says once OpenAI will not refresh the sign-in any more. */
-const CHATGPT_SIGNED_OUT = 'Your ChatGPT sign-in has expired. Reconnect ChatGPT in Settings → Doop Agent, then retry.'
+const CHATGPT_SIGNED_OUT =
+  'Your ChatGPT sign-in has expired. Reconnect ChatGPT in Settings → Playstack Agent, then retry.'
 const LECHAT_SIGNED_OUT =
-  'Your Le Chat sign-in has expired. Reconnect your Le Chat account in Settings → Doop Agent, then retry.'
+  'Your Le Chat sign-in has expired. Reconnect your Le Chat account in Settings → Playstack Agent, then retry.'
 
 /* token errors about our client, not the person's sign-in: fixed on our side,
    they must not have signed anyone out meanwhile */

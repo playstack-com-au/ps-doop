@@ -45,7 +45,7 @@ export async function slackApi<T>(
   if (!body.data.ok) {
     const code = body.data.error ?? 'unknown'
     if (['invalid_auth', 'account_inactive', 'token_revoked', 'not_authed'].includes(code)) {
-      throw new SlackError('Slack revoked Doop’s access. Reinstall Doop in Slack.', 409, code)
+      throw new SlackError('Slack revoked Playstack’s access. Reinstall Playstack in Slack.', 409, code)
     }
     throw new SlackError('Slack could not complete this request.', 502, code)
   }

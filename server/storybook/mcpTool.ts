@@ -118,7 +118,7 @@ export function registerStorybookMcpTools(server: McpServer, helpers: McpToolHel
     {
       title: 'List a Storybook’s components',
       description:
-        'Read a published Storybook (its URL, e.g. https://storybook.example.com) and list the components import_storybook can bring onto a canvas: each story title, its Doop name, how many stories it has and its source file. Also says which of them this canvas already imports from that Storybook.',
+        'Read a published Storybook (its URL, e.g. https://storybook.example.com) and list the components import_storybook can bring onto a canvas: each story title, its Playstack name, how many stories it has and its source file. Also says which of them this canvas already imports from that Storybook.',
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
       inputSchema: {
         canvas_id: z.string(),
@@ -155,7 +155,7 @@ export function registerStorybookMcpTools(server: McpServer, helpers: McpToolHel
     {
       title: 'Import components from Storybook',
       description:
-        'Bring a team’s real components from its published Storybook onto a canvas as Doop components: each story rendered and lifted with its CSS, its controls (variant, size, boolean flags) as enum props whose variants are CSS, shown text as text props, its source file as `code`, the theme’s colours as tokens (with dark when the Storybook has it) and its fonts in the font library. Pass the Storybook URL and the story titles to import (from list_storybook_components); importing again updates what changed. Runs as a job: if it is not done within a minute, the answer has a job_id to wait on. A Storybook only the developer’s machine reaches (localhost, VPN) is imported with Doop’s CLI, which calls this tool with `captures`.',
+        'Bring a team’s real components from its published Storybook onto a canvas as Playstack components: each story rendered and lifted with its CSS, its controls (variant, size, boolean flags) as enum props whose variants are CSS, shown text as text props, its source file as `code`, the theme’s colours as tokens (with dark when the Storybook has it) and its fonts in the font library. Pass the Storybook URL and the story titles to import (from list_storybook_components); importing again updates what changed. Runs as a job: if it is not done within a minute, the answer has a job_id to wait on. A Storybook only the developer’s machine reaches (localhost, VPN) is imported with Playstack’s CLI, which calls this tool with `captures`.',
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
       inputSchema: {
         canvas_id: z.string(),

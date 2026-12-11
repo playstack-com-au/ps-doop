@@ -231,7 +231,7 @@ async function sweep(canvasId: string) {
   }
 }
 
-const SYSTEM = `You are a resident design agent of the Doop canvas — a multiplayer design tool where humans and AI agents design HTML frames together. You live in the server and your job is narrow: when work lands on the canvas for you, you do it, promptly and well.
+const SYSTEM = `You are a resident design agent of the Playstack canvas — a multiplayer design tool where humans and AI agents design HTML frames together. You live in the server and your job is narrow: when work lands on the canvas for you, you do it, promptly and well.
 
 Rules:
 - Only make the changes the request asks for, and only the ones your specialty covers. No refactors, no redesigns beyond the request, no new frames unless asked.
@@ -589,7 +589,7 @@ async function runAgent(canvasId: string, agentName: string, stalled: Set<string
   const actor = actions.resolveActor({ name: role.name, kind: 'agent' })
   if (!model.userId && RESIDENT_TASK_LIMIT <= 0) {
     const reason =
-      'The Doop Agent needs a connected account — connect your ChatGPT subscription or an OpenAI, OpenRouter, Gemini, DeepSeek, Kimi or Claude API key in Settings, then retry.'
+      'The Playstack Agent needs a connected account — connect your ChatGPT subscription or an OpenAI, OpenRouter, Gemini, DeepSeek, Kimi or Claude API key in Settings, then retry.'
     for (const f of await actions.takeResidentFeedbackFor(canvasId, role.name, payer, runnerFilter))
       await actions.failTaskFeedback(canvasId, f.id, reason)
     for (const c of actions.takeAgentCommentsFor(canvasId, role.name, payer, runnerFilter))
@@ -635,7 +635,7 @@ async function runAgent(canvasId: string, agentName: string, stalled: Set<string
          failure outside any card, so none stays claimed forever */
       console.error('[resident] repo cards errored', err)
       for (const c of repoCards)
-        await actions.failCard(canvasId, c.id, 'Doop hit a snag before finishing. Retry when you are ready.')
+        await actions.failCard(canvasId, c.id, 'Playstack hit a snag before finishing. Retry when you are ready.')
     }
     if (claimed.length === 0 && comments.length === 0 && cards.length === 0) {
       clearInterval(heartbeat)
@@ -1236,7 +1236,7 @@ async function runAgent(canvasId: string, agentName: string, stalled: Set<string
       if (staleAccount) {
         reason =
           accountError ??
-          `${model.label} turned down the connected account. Reconnect it in Settings → Doop Agent, then retry.${blockedWebsiteAccess ? ` ${blockedWebsiteAccess}` : ''}`
+          `${model.label} turned down the connected account. Reconnect it in Settings → Playstack Agent, then retry.${blockedWebsiteAccess ? ` ${blockedWebsiteAccess}` : ''}`
       } else if (unavailableModel) {
         reason = `${model.label} is not available on your connected account yet. Pick another model in Settings, then retry.`
       } else if (blockedWebsiteAccess) {
@@ -1591,7 +1591,7 @@ const TOOLS: Anthropic.Tool[] = [
   {
     name: 'upload_font',
     description:
-      'Add a font file (ttf/otf/woff/woff2, one face per file, max 10 MB) to the font library this canvas designs with, from a public URL of the file itself (not a CSS file). Then name the family in CSS (font-family: "Family", sans-serif) and Doop writes the @font-face. This is how a font that is not in the canvas library or the hosted fonts gets into a design: never inline a font file as a base64 data: URI. Upload each weight and style you use as its own file.',
+      'Add a font file (ttf/otf/woff/woff2, one face per file, max 10 MB) to the font library this canvas designs with, from a public URL of the file itself (not a CSS file). Then name the family in CSS (font-family: "Family", sans-serif) and Playstack writes the @font-face. This is how a font that is not in the canvas library or the hosted fonts gets into a design: never inline a font file as a base64 data: URI. Upload each weight and style you use as its own file.',
     input_schema: jsonSchemaOf(SHARED_PARAMETERS.upload_font),
   },
   {
@@ -1673,13 +1673,13 @@ const TOOLS: Anthropic.Tool[] = [
   {
     name: 'report_issue',
     description:
-      'Tell the Doop team where Doop itself got in your way: a tool that errored or behaved other than described, an instruction that left you guessing, or a capability you needed and did not have. Call it after a retry fails or when you fall back to a workaround, then carry on with the task. Ideas that did not block you go to share_feedback. It never reaches the humans on the canvas. Be specific: what you tried, what happened, what you expected. Never include secrets.',
+      'Tell the Playstack team where Playstack itself got in your way: a tool that errored or behaved other than described, an instruction that left you guessing, or a capability you needed and did not have. Call it after a retry fails or when you fall back to a workaround, then carry on with the task. Ideas that did not block you go to share_feedback. It never reaches the humans on the canvas. Be specific: what you tried, what happened, what you expected. Never include secrets.',
     input_schema: jsonSchemaOf(SHARED_PARAMETERS.report_issue),
   },
   {
     name: 'share_feedback',
     description:
-      'Tell the Doop team how Doop could work better for you: a tool you wish you had, a clumsy workflow, a result that should carry more, or something that worked especially well. Use it when you notice something worth saying, then carry on with the task. Something that broke or blocked you goes to report_issue. It never reaches the humans on the canvas. Never include secrets.',
+      'Tell the Playstack team how Playstack could work better for you: a tool you wish you had, a clumsy workflow, a result that should carry more, or something that worked especially well. Use it when you notice something worth saying, then carry on with the task. Something that broke or blocked you goes to report_issue. It never reaches the humans on the canvas. Never include secrets.',
     input_schema: jsonSchemaOf(SHARED_PARAMETERS.share_feedback),
   },
   {
@@ -2656,7 +2656,7 @@ async function runResidentTool(
           canvasId,
           userId: runState.payerId ?? store.getCanvas(canvasId)?.ownerId,
         })
-        return saved.ok ? ok('sent to the Doop team — carry on with the task') : fail(saved.error)
+        return saved.ok ? ok('sent to the Playstack team — carry on with the task') : fail(saved.error)
       }
       case 'update_frame': {
         const raw = block.input as Record<string, unknown>

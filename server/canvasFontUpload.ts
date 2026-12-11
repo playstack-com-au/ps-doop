@@ -45,6 +45,6 @@ export function uploadedFontResult(font: CustomFont) {
     weight: font.weight,
     style: font.style,
     css: `font-family: "${font.family}", sans-serif;`,
-    note: `Added to this canvas's font library. Name the family in CSS (${`font-family: "${font.family}"`}) and Doop writes the @font-face into the frame; never inline the file. Upload each weight and style you use as its own file.`,
+    note: `Added to this canvas's font library. Name the family in CSS (${`font-family: "${font.family}"`}) and Playstack writes the @font-face into the frame; never inline the file. Upload each weight and style you use as its own file.`,
   }
 }

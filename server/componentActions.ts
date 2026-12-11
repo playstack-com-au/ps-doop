@@ -434,7 +434,7 @@ export function editFrameHtml(frame: Frame, find: string, replace: string): Fram
 }
 
 const SUPPLIED_EDIT =
-  'that text is part of what Doop supplies to the frame (a component’s stylesheet or the design-token values), not of the frame itself: change the component with update_component or the token with set_tokens'
+  'that text is part of what Playstack supplies to the frame (a component’s stylesheet or the design-token values), not of the frame itself: change the component with update_component or the token with set_tokens'
 
 /** What went wrong with an edit, for the agent that asked for it; `find` names its parameter. */
 export function frameEditProblem(edit: Exclude<FrameEdit, { html: string }>, find: string, read: string): string {

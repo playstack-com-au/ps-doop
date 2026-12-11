@@ -1,10 +1,10 @@
 {
   "manifest_version": "0.3",
   "name": "doop",
-  "display_name": "Doop",
+  "display_name": "Playstack",
   "version": "0.1.0",
   "description": "Design with Claude on a shared canvas. Create, edit and review designs together in real time.",
-  "author": { "name": "Doop", "url": "https://doop.design" },
+  "author": { "name": "Playstack", "url": "https://doop.design" },
   "homepage": "https://doop.design",
   "documentation": "https://github.com/kgoedecke/doop/tree/main/claude-extension",
   "support": "https://github.com/kgoedecke/doop/issues",
@@ -31,8 +31,8 @@
   "user_config": {
     "server_url": {
       "type": "string",
-      "title": "Doop server URL",
-      "description": "Keep this for Doop Cloud. For self-hosting, use your Doop server's URL followed by /mcp. HTTPS is required except on localhost.",
+      "title": "Playstack server URL",
+      "description": "Your Playstack server's URL followed by /mcp. HTTPS is required except on localhost.",
       "default": "https://doop.design/mcp",
       "required": true
     }

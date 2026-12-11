@@ -213,7 +213,7 @@ export function mountEditorSessionRoutes(app: Express): void {
     }
     const target = editorRedirect(request.redirect)
     if (!target || !/^[0-9a-f]{32}$/.test(request.state))
-      return res.status(400).json({ error: 'this link is not from a Doop editor extension' })
+      return res.status(400).json({ error: 'this link is not from a Playstack editor extension' })
     const code = rememberPending(codes, {
       userId: req.user!.id,
       name: `${target.editor} extension`,

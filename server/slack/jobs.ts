@@ -22,7 +22,7 @@ const RUN_TIMEOUT_MS = 60 * 60_000
 const workInFlight = new Set<string>()
 const SLACK_COLOR = '#4A154B'
 const NO_BRIEF = 'Mention @Doop with a design brief, for example “@Doop design a pricing page for a note-taking app”.'
-const SUSPENDED = 'The Doop account behind this Slack agent is suspended, so it cannot design.'
+const SUSPENDED = 'The Playstack account behind this Slack agent is suspended, so it cannot design.'
 
 /** A mention or slash command, after the webhook verified its signature. */
 export interface Inbound {
@@ -124,7 +124,7 @@ async function threadAwaiting(
 }
 
 const canvasUrl = (id: string) => `${publicOrigin()}/c/${id}`
-const openLink = (id: string) => `<${canvasUrl(id)}|Open design in Doop>`
+const openLink = (id: string) => `<${canvasUrl(id)}|Open design in Playstack>`
 
 /** The last surviving frame this card edited. Never another frame on the
  *  canvas: the channel is not a canvas member, so only the card's own work
@@ -198,7 +198,7 @@ async function resultMessage(session: Session): Promise<Message> {
   const link = session.canvasId ? openLink(session.canvasId) : ''
   if (session.status !== 'complete') return { text: `${session.error || 'The design was stopped.'} ${link}`.trim() }
   const frameId = await resultFrameId(session)
-  const text = `Doop finished the design. ${link}`
+  const text = `Playstack finished the design. ${link}`
   const blocks: Record<string, unknown>[] = [{ type: 'section', text: { type: 'mrkdwn', text } }]
   if (frameId) {
     blocks.push({ type: 'image', image_url: `${publicOrigin()}/i/${frameId}.png`, alt_text: 'The finished design' })
@@ -208,7 +208,7 @@ async function resultMessage(session: Session): Promise<Message> {
     elements: [
       {
         type: 'mrkdwn',
-        text: 'The canvas belongs to the Doop installer; they can invite collaborators or enable link sharing. Mention @Doop in this thread to ask for changes.',
+        text: 'The canvas belongs to the Playstack installer; they can invite collaborators or enable link sharing. Mention @Doop in this thread to ask for changes.',
       },
     ],
   })
@@ -249,11 +249,11 @@ async function dispatch(session: Session) {
   try {
     if (await isBanned(session.userId)) throw new Error(SUSPENDED)
     if (!(await pickModel(session.userId)))
-      throw new Error('Connect a model account in Doop Settings, then mention @Doop again.')
+      throw new Error('Connect a model account in Playstack Settings, then mention @Doop again.')
     gate = await consumeResidentTask(session.userId)
     if (!gate.ok)
       throw new Error(
-        'Connect a model account in Doop Settings or restore your task allowance, then mention @Doop again.',
+        'Connect a model account in Playstack Settings or restore your task allowance, then mention @Doop again.',
       )
     const now = Date.now()
     const existing = session.followUp && session.canvasId ? store.getCanvas(session.canvasId) : undefined
@@ -335,7 +335,7 @@ async function dispatch(session: Session) {
             ? error.message
             : error instanceof Error && /^(Connect|The design canvas|The Doop account)/.test(error.message)
               ? error.message
-              : 'Doop could not start the design. Check your model account in Doop Settings and mention @Doop again.',
+              : 'Playstack could not start the design. Check your model account in Playstack Settings and mention @Doop again.',
         updatedAt: Date.now(),
       })
       .where(and(eq(slackSessions.id, session.id), eq(slackSessions.status, 'preparing')))
@@ -371,8 +371,8 @@ async function processSession(session: Session) {
     if (!session.acknowledged && !terminal.includes(session.status)) {
       const ackTs = await post(installation, session, {
         text: session.followUp
-          ? 'Doop is on it — working on your changes on the same canvas.'
-          : 'Doop is on it — designing from your brief. The canvas link follows in a moment.',
+          ? 'Playstack is on it — working on your changes on the same canvas.'
+          : 'Playstack is on it — designing from your brief. The canvas link follows in a moment.',
       })
       await db
         .update(slackSessions)
@@ -396,7 +396,7 @@ async function processSession(session: Session) {
         Date.now() - (card?.startedAt ?? session.updatedAt) > RUN_TIMEOUT_MS
       // The result carries the link itself, so a finished card never waits on the link update.
       if (!session.linked && !finished) {
-        await updateAck(installation, session, `Doop is on it — ${openLink(session.canvasId)}`)
+        await updateAck(installation, session, `Playstack is on it — ${openLink(session.canvasId)}`)
         await db.update(slackSessions).set({ linked: true }).where(eq(slackSessions.id, session.id))
       }
       if (finished) {
@@ -404,7 +404,9 @@ async function processSession(session: Session) {
         session = {
           ...session,
           status: success ? 'complete' : 'failed',
-          error: success ? null : 'The design did not finish. Open the canvas to inspect the work and retry in Doop.',
+          error: success
+            ? null
+            : 'The design did not finish. Open the canvas to inspect the work and retry in Playstack.',
         }
         if (!success && card && !card.failedAt && !card.endedAt) {
           await actions.failCard(session.canvasId!, card.id, 'Slack design request timed out.')
@@ -477,7 +479,7 @@ export async function tickSlack() {
     .update(slackSessions)
     .set({
       status: 'failed',
-      error: 'Doop restarted before the design was queued. Mention @Doop again.',
+      error: 'Playstack restarted before the design was queued. Mention @Doop again.',
       updatedAt: Date.now(),
     })
     .where(and(eq(slackSessions.status, 'preparing'), lt(slackSessions.updatedAt, Date.now() - 120_000)))

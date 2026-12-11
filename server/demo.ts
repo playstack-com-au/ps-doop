@@ -118,7 +118,7 @@ const WELCOME_HTML = `<!doctype html>
   </div>
   <div class="foot">
     <span>Reply to any task with ↩ — agents pick your feedback up mid-flight.</span>
-    <span class="sig">— Doop</span>
+    <span class="sig">— Playstack</span>
   </div>
 </body>
 </html>`
@@ -127,7 +127,7 @@ const CHUNK_SIZE = 350
 const CHUNK_MS = 450
 
 async function play(canvasId: string) {
-  const actor = actions.resolveActor({ name: 'Doop', kind: 'agent' })
+  const actor = actions.resolveActor({ name: 'Playstack', kind: 'agent' })
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
   await sleep(1500) // let the room render before the show starts
@@ -139,7 +139,7 @@ async function play(canvasId: string) {
   const frame = await runOperation('demo frame', canvasId, () =>
     runCanvasWrite(canvasId, {
       type: 'create-frame',
-      input: { name: 'Welcome to Doop', x: 120, y: 120, width: 760, height: 560, html: '', demo: true },
+      input: { name: 'Welcome to Playstack', x: 120, y: 120, width: 760, height: 560, html: '', demo: true },
       actor,
     }),
   )

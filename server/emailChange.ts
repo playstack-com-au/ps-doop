@@ -103,8 +103,8 @@ function greeting(person: Person): string {
 export function confirmationMail(person: Person, newEmail: string, url: string) {
   return {
     to: person.email,
-    subject: 'Confirm your new doop sign-in email',
-    text: `${greeting(person)}\n\nSomeone signed in to your doop account asked to change its sign-in email from ${person.email} to ${newEmail}. If that was you, open this link (valid for 1 hour). You will be asked to sign in first if you are not already:\n\n${url}\n\nWe then send a link to ${newEmail}; the change is made once you open that one too.\n\nIf it wasn't you, ignore this email and nothing changes. Whoever asked knew your password, so change it in Settings → Your account.`,
+    subject: 'Confirm your new Playstack sign-in email',
+    text: `${greeting(person)}\n\nSomeone signed in to your Playstack account asked to change its sign-in email from ${person.email} to ${newEmail}. If that was you, open this link (valid for 1 hour). You will be asked to sign in first if you are not already:\n\n${url}\n\nWe then send a link to ${newEmail}; the change is made once you open that one too.\n\nIf it wasn't you, ignore this email and nothing changes. Whoever asked knew your password, so change it in Settings → Your account.`,
   }
 }
 
@@ -112,8 +112,8 @@ export function confirmationMail(person: Person, newEmail: string, url: string) 
 export function verificationMail(person: Person, change: EmailChange, url: string) {
   return {
     to: change.to,
-    subject: 'Verify your new doop sign-in email',
-    text: `${greeting(person)}\n\nThe doop account ${change.from} asked to use ${change.to} as its sign-in email. To finish, open this link (valid for 1 hour). You will be asked to sign in to that account first if you are not already:\n\n${url}\n\nIf ${change.from} is not your account, ignore this email: this address is not added to anyone's account.`,
+    subject: 'Verify your new Playstack sign-in email',
+    text: `${greeting(person)}\n\nThe Playstack account ${change.from} asked to use ${change.to} as its sign-in email. To finish, open this link (valid for 1 hour). You will be asked to sign in to that account first if you are not already:\n\n${url}\n\nIf ${change.from} is not your account, ignore this email: this address is not added to anyone's account.`,
   }
 }
 
@@ -121,8 +121,8 @@ export function verificationMail(person: Person, change: EmailChange, url: strin
 function changedNotice(person: Person, oldEmail: string) {
   return {
     to: oldEmail,
-    subject: 'Your doop sign-in email changed',
-    text: `${greeting(person)}\n\nYour doop account now signs in with ${person.email}, so ${oldEmail} no longer does.\n\nIf you didn't make this change, ${env.FEEDBACK_EMAIL ? 'reply to this email' : 'tell whoever runs this doop'} right away.`,
+    subject: 'Your Playstack sign-in email changed',
+    text: `${greeting(person)}\n\nYour Playstack account now signs in with ${person.email}, so ${oldEmail} no longer does.\n\nIf you didn't make this change, ${env.FEEDBACK_EMAIL ? 'reply to this email' : 'tell whoever runs this Playstack'} right away.`,
     replyTo: env.FEEDBACK_EMAIL,
   }
 }
@@ -158,7 +158,7 @@ export function emailChangeGuard({ allowedDomains }: { allowedDomains: string[] 
             const session = await getSessionFromCtx(ctx)
             if (!session) return // the endpoint's own session check answers
             if (!emailChangeAvailable())
-              throw refusal(EMAIL_CHANGE_REFUSALS.unavailable, 'This doop has no email set up to send the links.')
+              throw refusal(EMAIL_CHANGE_REFUSALS.unavailable, 'This Playstack has no email set up to send the links.')
             const accounts = await ctx.context.internalAdapter.findAccounts(session.user.id)
             const hash = accounts.find((account) => account.providerId === 'credential' && account.password)?.password
             if (!hash)
@@ -186,7 +186,7 @@ export function emailChangeGuard({ allowedDomains }: { allowedDomains: string[] 
               )
             }
             if (await ctx.context.internalAdapter.findUserByEmail(newEmail))
-              throw refusal(EMAIL_CHANGE_REFUSALS.inUse, 'That email already belongs to another doop account.')
+              throw refusal(EMAIL_CHANGE_REFUSALS.inUse, 'That email already belongs to another Playstack account.')
           }),
         },
         {

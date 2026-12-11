@@ -219,7 +219,7 @@ export function shellResult(result: LocalAgentResult): LocalAgentResult {
   if (/^invalid model$/i.test(result.text.trim()))
     return {
       success: false,
-      text: 'The Doop desktop app on this device is too old for that model. Update it, or pick a pinned model id in Settings.',
+      text: 'The Playstack desktop app on this device is too old for that model. Update it, or pick a pinned model id in Settings.',
       fromDoop: true,
     }
   if (result.limitReached === undefined && result.text.trim() === NO_RESULT_TEXT)

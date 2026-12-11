@@ -148,8 +148,8 @@ export async function renderFramesPdf(frames: readonly Frame[]): Promise<Buffer>
     const [copied] = await merged.copyPages(source, [0])
     if (copied) merged.addPage(copied)
   }
-  merged.setProducer('Doop')
-  merged.setCreator('Doop')
+  merged.setProducer('Playstack')
+  merged.setCreator('Playstack')
   return Buffer.from(await merged.save())
 }
 

@@ -475,7 +475,7 @@ const DRAW_INSTEAD =
 
 /** What every generate_image description says up front: who can draw. */
 export const IMAGE_PROVIDER_NOTE =
-  'It needs an image provider: the person’s ChatGPT subscription, OpenAI API key, Gemini API key or a custom provider with image models, connected and switched on in Settings → Doop Agent (a Claude, OpenRouter, DeepSeek or Kimi connection cannot draw images), or the server’s own image key for someone who has connected no model account. Without one it fails at once saying what to connect: do not retry, use search_images or draw the visual as inline SVG/CSS.'
+  'It needs an image provider: the person’s ChatGPT subscription, OpenAI API key, Gemini API key or a custom provider with image models, connected and switched on in Settings → Playstack Agent (a Claude, OpenRouter, DeepSeek or Kimi connection cannot draw images), or the server’s own image key for someone who has connected no model account. Without one it fails at once saying what to connect: do not retry, use search_images or draw the visual as inline SVG/CSS.'
 
 /* the accounts that can pay for some image model */
 const IMAGE_ACCOUNT_KINDS: readonly string[] = ['chatgpt', 'openai-key', 'gemini-key']
@@ -496,10 +496,10 @@ function listed(names: readonly string[]): string {
 /** Why no image model at all can run for this payer, and what the person can do about it. */
 function noImageProviderReason(accounts: PayerAccounts): string {
   const connect =
-    'connect a ChatGPT subscription, an OpenAI API key, a Gemini API key or a custom provider with image models in Settings → Doop Agent'
+    'connect a ChatGPT subscription, an OpenAI API key, a Gemini API key or a custom provider with image models in Settings → Playstack Agent'
   const switchedOff = accounts.all.filter((account) => !account.enabled && drawsImages(account))
   if (switchedOff.length > 0) {
-    return `image generation is not available: the person’s ${listed(switchedOff.map(accountName))} connection is switched off. Switch it on in Settings → Doop Agent, or ${connect}. ${DRAW_INSTEAD}`
+    return `image generation is not available: the person’s ${listed(switchedOff.map(accountName))} connection is switched off. Switch it on in Settings → Playstack Agent, or ${connect}. ${DRAW_INSTEAD}`
   }
   if (accounts.own) {
     const agents = accounts.all.filter((account) => !account.custom || !drawsOnly(account.custom))

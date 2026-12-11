@@ -275,7 +275,7 @@ export function agentWebhookEmail(
   return {
     to: person.email,
     subject: `${hook.createdByAgent ?? 'An agent'} added a webhook to ${canvas.name || 'a canvas'}`,
-    text: `Hi ${person.name || 'there'},\n\nYour agent “${hook.createdByAgent ?? 'unknown'}” added a webhook on ${canvas.name || 'your canvas'} (${canvasLink(canvas.id)}). From now on doop sends these events on that canvas to ${hook.url}:\n\n  ${hook.events.join('\n  ')}\n\nIf you did not ask for this, remove it under Settings → Webhooks:\n${settingsLink('webhooks')}\n`,
+    text: `Hi ${person.name || 'there'},\n\nYour agent “${hook.createdByAgent ?? 'unknown'}” added a webhook on ${canvas.name || 'your canvas'} (${canvasLink(canvas.id)}). From now on Playstack sends these events on that canvas to ${hook.url}:\n\n  ${hook.events.join('\n  ')}\n\nIf you did not ask for this, remove it under Settings → Webhooks:\n${settingsLink('webhooks')}\n`,
   }
 }
 
@@ -588,7 +588,7 @@ export async function testWebhook(
     id: `evt_${nanoid(12)}`,
     type: 'ping',
     at: Date.now(),
-    message: 'Hello from doop — this webhook is wired up.',
+    message: 'Hello from Playstack — this webhook is wired up.',
   })
   if (!result) return undefined
   record(hook, ticket, result)

@@ -2293,7 +2293,7 @@ app.post('/api/canvases/:id/members', async (req, res) => {
     })
     .from(authSchema.user)
     .where(eq(authSchema.user.email, email))
-  if (!row) return res.status(404).json({ error: 'no doop account with that email — ask them to sign up first' })
+  if (!row) return res.status(404).json({ error: 'no Playstack account with that email — ask them to sign up first' })
   if (row.id === c.ownerId) return res.status(400).json({ error: 'the owner already has access' })
   const isNew = !c.memberIds?.includes(row.id)
   if (isNew) {
@@ -4686,7 +4686,7 @@ wss.on('connection', (ws, upgradeReq) => {
 
 server.listen({ port: PORT, host: HOST }, () => {
   const displayHost = HOST?.includes(':') ? `[${HOST}]` : (HOST ?? 'localhost')
-  console.log(`⟡ doop server     http://${displayHost}:${PORT}`)
+  console.log(`⟡ Playstack server     http://${displayHost}:${PORT}`)
   /* frame HTML is loaded per canvas; a canvas nobody has used for
      CANVAS_IDLE_MS gives it back, unless a room, agent or stream is on it.
      Started here, once the room state it asks about exists. */
@@ -4759,8 +4759,8 @@ server.listen({ port: PORT, host: HOST }, () => {
   }
   console.log(
     tier.ready
-      ? `⟡ doop agent        on — free tier on this server’s ${tierNames[tier.provider] ?? tier.provider}, then each user’s own model account`
-      : `⟡ doop agent        no server key — runs only for users who connect their own model account (${tierHints[tier.provider] ?? 'set the provider key'} for a free tier; agents connected over MCP work regardless)`,
+      ? `⟡ Playstack agent        on — free tier on this server’s ${tierNames[tier.provider] ?? tier.provider}, then each user’s own model account`
+      : `⟡ Playstack agent        no server key — runs only for users who connect their own model account (${tierHints[tier.provider] ?? 'set the provider key'} for a free tier; agents connected over MCP work regardless)`,
   )
   console.log(
     serverImageGenEnabled()

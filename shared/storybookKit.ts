@@ -339,7 +339,7 @@ function planVariants(baseRoot: Element, capture: ComponentCapture): VariantPlan
     if (render !== base && shapeOf(render.elements) !== baseShape) {
       const [prop, value] = Object.entries(render.shows).find(([name, shown]) => shown !== defaults[name]) ?? ['', '']
       notes.push(
-        `${prop}=${value} changes the markup, not only classes: Doop variants are CSS, so only its root's classes were kept`,
+        `${prop}=${value} changes the markup, not only classes: Playstack variants are CSS, so only its root's classes were kept`,
       )
     }
 

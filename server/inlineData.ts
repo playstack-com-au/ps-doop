@@ -199,8 +199,8 @@ function advice(kind: Kind, surface: Surface): string {
   switch (kind) {
     case 'font':
       return surface === 'mcp'
-        ? 'a font: add the file with upload_font (local_file=true for a file on your machine, source_url for a public one), then name its family in CSS (font-family: "Family", sans-serif); Doop writes the @font-face. A family on Google Fonts can load with a <link> instead.'
-        : 'a font: add the file with upload_font (source_url of a public copy of the file), then name its family in CSS (font-family: "Family", sans-serif); Doop writes the @font-face. A family on Google Fonts can load with a <link> instead.'
+        ? 'a font: add the file with upload_font (local_file=true for a file on your machine, source_url for a public one), then name its family in CSS (font-family: "Family", sans-serif); Playstack writes the @font-face. A family on Google Fonts can load with a <link> instead.'
+        : 'a font: add the file with upload_font (source_url of a public copy of the file), then name its family in CSS (font-family: "Family", sans-serif); Playstack writes the @font-face. A family on Google Fonts can load with a <link> instead.'
     case 'svg':
       return 'an SVG: write the <svg> element into the markup, or URL-encode it as data:image/svg+xml,… (no base64) when it is a small CSS background.'
     case 'image':

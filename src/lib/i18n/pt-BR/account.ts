@@ -48,7 +48,7 @@ export const account: Catalog['account'] = {
   emailChangeLede:
     'Enviamos um link para {email} para confirmar que é você e depois outro para o novo endereço. O e-mail muda quando você tiver aberto os dois.',
   emailChangeVerifyFirst: 'Verifique este endereço antes de alterá-lo',
-  emailChangeNeedsMail: 'Este doop não tem e-mail configurado, então o endereço não pode ser alterado aqui',
+  emailChangeNeedsMail: 'Este Playstack não tem e-mail configurado, então o endereço não pode ser alterado aqui',
   newEmailLabel: 'Novo e-mail',
   emailChangePasswordLabel: 'Sua senha',
   emailChangeSend: 'Enviar link',
@@ -66,7 +66,7 @@ export const account: Catalog['account'] = {
   commentEmailsAria: 'Enviar e-mail sobre novos comentários e respostas',
   commentEmailsLabel:
     'Novos comentários e respostas em canvases que são seus, para os quais você foi convidado ou em que você escreveu — reunidos em um e-mail por canvas a cada poucos minutos.',
-  emailNotConfigured: 'Este doop não tem e-mail configurado (SMTP_HOST), então nada é enviado de qualquer forma.',
+  emailNotConfigured: 'Este Playstack não tem e-mail configurado (SMTP_HOST), então nada é enviado de qualquer forma.',
 
   passwordTitle: 'Senha',
   passwordDescription:

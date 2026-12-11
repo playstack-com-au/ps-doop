@@ -164,7 +164,7 @@ export function parseBuiltInAgentPatch(roleId: string, raw: unknown): Parsed<Bui
   const input = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   if (!('disabled' in input)) return fields
   if (input.disabled === true && roleId === DEFAULT_ROLE_ID)
-    return { ok: false, error: 'Doop is the default agent and stays on: work addressed to no one goes to it' }
+    return { ok: false, error: 'Playstack is the default agent and stays on: work addressed to no one goes to it' }
   return { ok: true, value: { ...fields.value, disabled: input.disabled === true } }
 }
 

@@ -32,7 +32,7 @@ const ONLY_WHEN_ASKED =
 /** Who renames and deletes a folder (`folderAccess().manages` in server/access.ts). */
 const WHO_MANAGES = 'a top-level folder takes a workspace admin, a subfolder someone who may edit in it'
 
-const NOT_SIGNED_IN = 'this connection is not signed in to a Doop account'
+const NOT_SIGNED_IN = 'this connection is not signed in to a Playstack account'
 
 /** MCP `create_folder`, `update_folder`, `delete_folder`, `move_canvas` and
  *  `delete_canvas`: organising a workspace the way its dashboard does, under

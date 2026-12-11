@@ -62,7 +62,7 @@ export function registerWebhookTools(server: McpServer, ctx: WebhookToolContext)
     'create_webhook',
     {
       title: 'Create a webhook on a canvas',
-      description: `Have Doop POST events on this canvas (comments, replies, resolved threads, new frames, finished or failed agent cards) to a URL, for example an n8n, Zapier or CI endpoint the person runs. ${ONLY_WHEN_ASKED} The hook hears from this one canvas only, at most ${MAX_AGENT_WEBHOOKS_PER_CANVAS} agent-made hooks per canvas, the URL must be reachable on the public internet, and the account's owner is emailed that you added it. The signing secret is in the result once and never again: hand it to the person or the receiver. ${SIGNATURE}`,
+      description: `Have Playstack POST events on this canvas (comments, replies, resolved threads, new frames, finished or failed agent cards) to a URL, for example an n8n, Zapier or CI endpoint the person runs. ${ONLY_WHEN_ASKED} The hook hears from this one canvas only, at most ${MAX_AGENT_WEBHOOKS_PER_CANVAS} agent-made hooks per canvas, the URL must be reachable on the public internet, and the account's owner is emailed that you added it. The signing secret is in the result once and never again: hand it to the person or the receiver. ${SIGNATURE}`,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
       inputSchema: {
         canvas_id: z.string(),

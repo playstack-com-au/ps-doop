@@ -450,7 +450,7 @@ export function tokensBrief(tokens: readonly DesignToken[], themeOrder: readonly
   const themes = themesOf(tokens, themeOrder)
   return (
     `Design tokens (${names}): use one by writing var(--name) in CSS — background: var(--color-primary) — ` +
-    `never the literal value, so a token change restyles every frame at once. Doop supplies the values to ` +
+    `never the literal value, so a token change restyles every frame at once. Playstack supplies the values to ` +
     `every frame by itself (a <style ${DOOP_ATTR.tokens}> block in what is rendered); do not define them yourself. ` +
     (themes.length
       ? `Themes (${themes.join(', ')}) give some tokens a different value: put ${DOOP_ATTR.theme}="${themes[0]}" on a frame's <html> (or on one subtree) to switch it there. `

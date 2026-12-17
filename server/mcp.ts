@@ -27,6 +27,7 @@ import { deliverRepoCard, readRepoFilesFor, repoCardBrief, repoCardTask } from '
 import { canApproveCanvas, canvasRole, canvasesFor, folderAccess, folderRoleFor, mayFileIn } from './access.ts'
 import { roleAllows, type CanvasRole } from '../shared/canvasRole.ts'
 import { isAgentKeySecret, verifyAgentKey } from './agentKeys.ts'
+import { isControlPass, verifyControlPass } from './controlPass.ts'
 import { touchMcpToken } from './mcpConnections.ts'
 import { MCP_SCOPES, mcpGrant } from './mcpOAuth.ts'
 import * as workspaces from './workspaces.ts'
@@ -2578,6 +2579,18 @@ export async function handleMcpRequest(req: Request, res: Response) {
       res.status(401).json({
         jsonrpc: '2.0',
         error: { code: -32001, message: 'Unauthorized: unknown or revoked agent key' },
+        id: null,
+      })
+      return
+    }
+  } else if (bearer && isControlPass(bearer)) {
+    /* Playstack Control's pass (controlPass.ts): like an agent key, a refusal
+       carries no OAuth pointer, since Control signs again rather than sign in. */
+    session = await verifyControlPass(bearer)
+    if (!session) {
+      res.status(401).json({
+        jsonrpc: '2.0',
+        error: { code: -32001, message: 'Unauthorized: the pass from Control is invalid or expired' },
         id: null,
       })
       return

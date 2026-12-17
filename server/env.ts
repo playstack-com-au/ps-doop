@@ -310,6 +310,8 @@ const schema = {
   BRANDFETCH_CLIENT_ID: str({ default: undefined }),
   ONEPAGELOVE_API_KEY: str({ default: undefined }),
   CONTEXT_DEV_API_KEY: str({ default: undefined }),
+  /* Playstack Control's sign-in issuer: set, /mcp also takes the short pass Control signs for a person (controlPass.ts) */
+  CONTROL_ISSUER: origin({ default: undefined }),
 
   /* ------------------------------------------------- object storage */
   BUCKET: str({ default: undefined }),

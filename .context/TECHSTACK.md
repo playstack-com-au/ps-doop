@@ -2019,6 +2019,13 @@ data-doop-webfonts>` for the roster families the frame names and does not load i
   Tests: `mcpConsent.server.test.ts`, `mcpConnections.server.test.ts`, `mcpTokens.test.ts`,
   `mcpOAuthAliases.server.test.ts`, `mcpOAuthPaths.test.ts`, `mcpLoginPage.server.test.ts`,
   `oauthProviderMigration.server.test.ts` (a 1.6 database booted on this version).
+- Playstack Control's pass (`server/controlPass.ts`): with `CONTROL_ISSUER` set (Control's sign-in issuer,
+  `https://my.playstack.com.au/api/auth`), `/mcp` also takes the bearer Control signs when a person calls Doop's tools
+  through Control's own MCP: an ES256 JWT from that issuer, checked against its `/jwks`, made out to this server's
+  `/mcp` (`${BETTER_AUTH_URL}/mcp`), at most 120 s old and marked `via: "control"`. The account with its `email` (any
+  case) is the caller, as an agent key's owner is, so bans and canvas access apply unchanged. A pass that fails gets a
+  401 with no OAuth pointer, since Control signs again rather than send anyone to sign in. Unset, nothing changes.
+  Tests: `controlPass.server.test.ts` (a stand-in Control serving the keys).
 
 ## 6. Build and Dependency Management
 

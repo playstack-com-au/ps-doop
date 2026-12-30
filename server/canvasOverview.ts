@@ -107,7 +107,7 @@ export async function canvasOverview(
       ok: false,
       error: `No page ${page_id} on this canvas. Its pages are listed by get_canvas without page_id.`,
     }
-  /* demo frames (the Doop welcome show, seeded examples) are product
+  /* demo frames (seeded examples, the welcome show of older accounts) are product
      content, not user work — hidden so agents never mistake them for
      the canvas's established style */
   const shown = c.frames.filter(

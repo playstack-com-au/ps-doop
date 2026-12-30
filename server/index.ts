@@ -120,7 +120,6 @@ import { startMemoryLog } from './memoryLog.ts'
 import { beginOperation, endOperation, withinOperation, WorkBudgetError } from './workBudget.ts'
 import { afterCommit, openTransaction, outsideOperation, transaction, type OpenTransaction } from './journal.ts'
 import * as billing from './billing.ts'
-import * as demo from './demo.ts'
 import { closeDb, db, initDb } from './db/index.ts'
 import { resealSecrets } from './secretBackfill.ts'
 import { encryptionConfigured } from './secretBox.ts'
@@ -1496,8 +1495,7 @@ app.get('/api/invites/:token', async (req, res) => {
 })
 
 /* Where a brand-new account lands: the canvas signup created for it
-   (server/auth.ts databaseHooks), where the demo agent is waiting to
-   perform. better-auth sends new Google / Microsoft / GitHub / SSO users here as
+   (server/auth.ts databaseHooks). better-auth sends new Google / Microsoft / GitHub / SSO users here as
    their newUserCallbackURL and the email form comes here too, so every
    signup path shares one landing. Signed out, or without a canvas of their
    own any more, the dashboard will do. Ahead of the /api session guard:
@@ -5145,16 +5143,14 @@ wss.on('connection', (ws, upgradeReq) => {
           serverBuild: BUILD_ID,
         })
         /* An admin looking at a canvas must not act on it. Announcing presence
-           would impersonate the owner in the room; maybePlay would have the
-           demo agent perform on an untouched signup canvas; the card kick would
-           start the resident agent working. All three are things the owner's
-           own visit is supposed to trigger, not a support session. */
+           would impersonate the owner in the room; the card kick would start the
+           resident agent working. Both are things the owner's own visit is
+           supposed to trigger, not a support session. */
         if (silent) return
         broadcast(msg.canvasId, { type: 'presence:join', presence }, presence.clientId)
-        /* the demo and the card kick are the owner's team at work — a share
-           link visitor without edit rights is only looking */
+        /* the card kick is the owner's team at work — a share link visitor
+           without edit rights is only looking */
         if (role !== 'edit') return
-        demo.maybePlay(msg.canvasId) // first visit to a fresh signup canvas: the demo agent performs
         /* Start never-attempted cards. Failed/interrupted cards are excluded. */
         if (
           (await actions.tasks(msg.canvasId)).some(

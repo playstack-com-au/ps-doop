@@ -10,7 +10,6 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { db } from './db/index.ts'
 import * as authSchema from './db/auth-schema.ts'
 import { store } from './store.ts'
-import * as demo from './demo.ts'
 import { mailerConfigured, sendMail } from './mailer.ts'
 import { acceptInvites, hasInvite, joinDefaultWorkspace } from './workspaces.ts'
 import { acceptCanvasInvites, hasOpenInvite } from './canvasInvites.ts'
@@ -727,8 +726,7 @@ function buildAuth() {
         },
       },
     },
-    /* onboarding: every new user gets a canvas, and the demo agent performs
-       on it the first time they arrive (see server/demo.ts) */
+    /* onboarding: every new team account gets an empty canvas to start on */
     databaseHooks: {
       user: {
         create: {
@@ -745,15 +743,14 @@ function buildAuth() {
                local development takes the address at face value, as for workspace invites. */
             const proven = user.emailVerified || (!mailerConfigured && !env.isProduction)
             if (proven) await acceptCanvasInvites(user.id, user.email).catch(inviteNotTaken(user.id))
-            /* a client reviews what they were invited to: no canvas of their own, no demo
-               agent, no workspace, no admin role */
+            /* a client reviews what they were invited to: no canvas of their own, no
+               workspace, no admin role */
             if ((user as { client?: boolean }).client) return
             const first = (user.name || 'Your').split(/\s+/)[0]
             /* the rest of sign-up goes on when its row could not be stored: they start with none */
-            const canvas = await store
+            await store
               .createStoredCanvas(`${first}'s first canvas`, user.id)
               .catch((error: unknown) => console.error(`[auth] no first canvas for ${user.id}`, error))
-            if (canvas) demo.markPending(canvas.id)
             /* the other half of the ADMIN_EMAILS reconcile: syncAdmins covers
                people who already existed at boot, this covers signups after.
                With SMTP on, a fresh signup is never verified yet, so the

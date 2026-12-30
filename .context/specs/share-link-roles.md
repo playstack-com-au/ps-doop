@@ -35,7 +35,7 @@ webhooks, automations and live activities stay out of reach of link visitors.
 - WebSocket room: the join reads the role and puts it on `init.canvas.role`; the connection keeps
   it until its access changes. Inbound messages are checked against that role on every message
   (`roomMessageNeeds`): `cursor` and `viewport` need `view`; `editing` and `frame:drag` need `edit`,
-  and anything unknown needs `edit`. Joins below edit do not start the demo or the resident card kick. Changing the link
+  and anything unknown needs `edit`. Joins below edit do not start the resident card kick. Changing the link
   sends each room connection `{ type: 'role', role }` and closes (4403) the ones left without
   access.
 - MCP (`server/mcp.ts`): `canvasFor` / `frameFor` take a required `need` role, mapped per tool

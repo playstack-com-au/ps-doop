@@ -22,7 +22,8 @@ export interface Frame {
   createdAt: number
   updatedAt: number
   updatedBy: string
-  /** product-made onboarding/example content (welcome demo, seeded frames) —
+  /** product-made onboarding/example content (seeded frames, and the welcome
+   *  show new accounts once got) —
    *  not the user's work; agents must never read it as the canvas's style */
   demo?: boolean
   /** hidden from the stage (the eye in the Layers panel); the frame keeps

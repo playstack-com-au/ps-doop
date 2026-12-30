@@ -369,17 +369,12 @@ the frame chip, the working strip, and the task in the Agents panel.
 
 ## Watch an agent design
 
-The first canvas after signup comes with a performance: the Doop Agent streams a welcome
-design in while you watch — status in the working strip, a task in the panel, a pulsing border on
-the frame it's building.
+An agent's work streams into its frame as you watch: status in the working strip, a task in the panel, a
+pulsing border on the frame it's building.
 
 <p align="center">
   <img src=".github/assets/agent-live.png" alt="The Doop Agent streaming a design into a frame, live — working status, agent task panel and pulsing frame border" width="100%">
 </p>
-
-That welcome performance is **scripted** (`server/demo.ts`) — a pre-authored frame replayed through
-the same machinery real agents use, so it runs with no configuration at all. The Doop Agent proper
-needs a key.
 
 ## The Doop Agent
 

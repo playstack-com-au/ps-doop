@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import WebSocket from 'ws'
 import { Client, startServer, type Server } from './harness.ts'
 import { SIGN_IN_PATH } from '../shared/signInPath.ts'
 import { FIRST_CANVAS_PATH, firstCanvasPathAfterSignup } from '../shared/firstCanvas.ts'
@@ -22,6 +23,25 @@ describe('first-canvas landing', () => {
     expect(res.status).toBe(302)
     expect(res.headers.get('location')).toBe(`/c/${first!.id}`)
   })
+
+  /* a scripted agent used to draw a welcome frame here about two seconds after the owner arrived */
+  it('leaves that canvas empty when its owner opens it', async () => {
+    const client = await new Client(server).signUp('quiet@example.com', 'Quiet')
+    const [first] = (await (await client.get('/api/canvases')).json()) as { id: string }[]
+    const ws = new WebSocket(`ws://localhost:${server.port}/ws`, { headers: { Cookie: client.header() } })
+    const said: string[] = []
+    ws.on('message', (raw) => said.push((JSON.parse(String(raw)) as { type: string }).type))
+    ws.on('open', () =>
+      ws.send(JSON.stringify({ type: 'join', canvasId: first!.id, clientId: 'quiet', name: 'Quiet', kind: 'user' })),
+    )
+    await expect.poll(() => said, { timeout: 10_000 }).toContain('init')
+    await new Promise((done) => setTimeout(done, 4000))
+    ws.close()
+
+    expect(said.filter((type) => type.startsWith('frame:') || type.startsWith('task'))).toEqual([])
+    const canvas = (await (await client.get(`/api/canvases/${first!.id}`)).json()) as { frames: unknown[] }
+    expect(canvas.frames).toEqual([])
+  }, 20_000)
 
   it('falls back to the dashboard once that canvas is gone', async () => {
     const client = await new Client(server).signUp('tidy@example.com', 'Tidy')

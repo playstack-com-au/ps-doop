@@ -661,7 +661,7 @@ async function runAgent(canvasId: string, agentName: string, stalled: Set<string
     )
 
     const canvas = store.getCanvas(canvasId)
-    /* demo frames (the Doop welcome show, seeded examples) are product
+    /* demo frames (seeded examples, the welcome show of older accounts) are product
        content, not user work — hidden so agents never mistake them for
        the canvas's established style */
     const visibleFrames = (canvas?.frames ?? []).filter((f) => !f.demo)

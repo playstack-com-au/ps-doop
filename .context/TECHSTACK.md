@@ -1066,7 +1066,7 @@ data-doop-webfonts>` for the roster families the frame names and does not load i
   (`FrameVersionConflict`, answered over REST as the 409 `requireFrame` gives). Its only host is
   local: the actions above, which still write synchronously when called, so writes, undo and
   `afterCommit` are as before. Routed: the REST frame routes, MCP and resident frame tools,
-  version restore, `/element-id`, stream chunks (MCP, REST, the welcome demo)
+  version restore, `/element-id`, stream chunks (MCP, REST)
   and idle settling. `wireCanvasWrites()`, called once at boot by `server/index.ts`, installs the
   settler the playback tick in `actions.ts` calls (`settleIdleStreams`); so
   `actions.ts` imports nothing from `canvasWrites.ts`, and unwired, the tick says so instead of settling. A stream is settled only while it is
@@ -2078,7 +2078,7 @@ data-doop-webfonts>` for the roster families the frame names and does not load i
   account of that address (`POST /api/invites/:token/accept`, which answers 409 `WRONG_ACCOUNT` with both addresses
   to anyone else). `user.client` marks an account made from a canvas invite alone (`newAccountKind` in
   `server/auth.ts`; `ADMIN_EMAILS`, a `SIGNUP_EMAIL_DOMAINS` domain or a workspace invite make staff): no first
-  canvas, demo agent or workspace, `/api/me` says `client`, and `clientGate` right after the session gate answers
+  canvas or workspace, `/api/me` says `client`, and `clientGate` right after the session gate answers
   403 `CLIENT_ACCOUNT` to every route not in `CLIENT_ROUTES`. MCP authorize, consent and token are refused for a
   client session, and `/mcp` for a client's token. `SIGNUP_INVITE_ONLY` (on in production) lets only named
   addresses sign up; `NOTIFICATION_EMAILS` (off in production) switches the share and comment emails. Sessions

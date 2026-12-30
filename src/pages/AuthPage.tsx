@@ -447,8 +447,7 @@ export function AuthPage({
         else posthog.capture('account_signed_in')
         setName(res.data.user.name) // keep cursor/feed identity in sync with the account
         /* land new users on the shared link they opened, else on their
-           auto-created first canvas, where the demo agent is waiting to
-           perform */
+           auto-created first canvas */
         if (!resumeOAuthFlow() && mode === 'signup') location.href = verifiedLanding()
       }
     } catch {
